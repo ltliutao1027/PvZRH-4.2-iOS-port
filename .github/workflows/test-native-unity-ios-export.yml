@@ -1,0 +1,107 @@
+name: Test Native Unity iOS Export
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  unity-ios-export:
+    name: Native Unity iOS export with Personal license
+    runs-on: ubuntu-22.04
+    timeout-minutes: 360
+    steps:
+      - name: Free disk space
+        uses: jlumbroso/free-disk-space@v1.3.1
+        with:
+          tool-cache: true
+          android: true
+          dotnet: true
+          haskell: true
+          large-packages: true
+          docker-images: true
+          swap-storage: false
+
+      - name: Checkout repository (including Git LFS)
+        uses: actions/checkout@v4
+        with:
+          lfs: true
+          fetch-depth: 1
+
+      - name: Verify required Unity project files and LFS model
+        shell: bash
+        run: |
+          test -f ProjectSettings/ProjectVersion.txt
+          grep -q '2022.3.62f1' ProjectSettings/ProjectVersion.txt
+          test -f Assets/Scenes/level0.unity
+          test -f Assets/Scenes/level1.unity
+          test -f Assets/Editor/IOSPortBuilder.cs
+          test -f Assets/Editor/IOSPortCIBuilder.cs
+          MODEL="Assets/StreamingAssets/MaLiang/ViT_B32_Visual.mlmodelc/weights/weight.bin"
+          test -f "$MODEL"
+          MODEL_SIZE=$(stat -c%s "$MODEL")
+          echo "CoreML weight size: ${MODEL_SIZE} bytes"
+          if [ "$MODEL_SIZE" -lt 100000000 ]; then
+            echo "::error::Git LFS model was not downloaded correctly."
+            exit 1
+          fi
+
+      - name: Install Unity Editor with iOS Build Support
+        uses: RageAgainstThePixel/unity-setup@v3
+        id: unity-setup
+        with:
+          unity-version: 2022.3.62f1
+          build-targets: iOS
+          cache-installation: true
+          allow-security-alert: true
+
+      - name: Activate Unity Personal license
+        uses: RageAgainstThePixel/activate-unity-license@v3
+        with:
+          license: personal
+          username: ${{ secrets.UNITY_EMAIL }}
+          password: ${{ secrets.UNITY_PASSWORD }}
+
+      - name: Verify Unity editor and iOS module
+        shell: bash
+        run: |
+          test -x "$UNITY_EDITOR_PATH"
+          "$UNITY_EDITOR_PATH" -version
+          test -d "$(dirname "$UNITY_EDITOR_PATH")/Data/PlaybackEngines/iOSSupport"
+          echo "Unity Personal and iOS Build Support are ready."
+
+      - name: Export Xcode project with native Unity Editor
+        shell: bash
+        env:
+          PORT41_IOS_BUNDLE_ID: com.example.pvzrh
+          PORT41_IOS_TEAM_ID: ""
+        run: |
+          "$UNITY_EDITOR_PATH" \
+            -batchmode \
+            -nographics \
+            -projectPath "$GITHUB_WORKSPACE" \
+            -executeMethod IOSPortCIBuilder.PerformIOSBuild \
+            -logFile "$RUNNER_TEMP/unity-ios-export.log"
+
+      - name: Verify Xcode project export
+        run: |
+          test -d XcodeExport
+          test -f XcodeExport/Unity-iPhone.xcodeproj/project.pbxproj
+          echo "Native Unity iOS export completed successfully."
+
+      - name: Show Unity log on failure
+        if: failure()
+        shell: bash
+        run: |
+          if [ -f "$RUNNER_TEMP/unity-ios-export.log" ]; then
+            tail -n 240 "$RUNNER_TEMP/unity-ios-export.log"
+          fi
+
+      - name: Upload Xcode project
+        uses: actions/upload-artifact@v4
+        with:
+          name: PvZRH-4.2-Native-Xcode-Project
+          path: XcodeExport/
+          if-no-files-found: error
+          retention-days: 7
