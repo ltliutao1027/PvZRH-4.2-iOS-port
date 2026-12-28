@@ -1,0 +1,41 @@
+name: Test Unity Personal Cloud Activation
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  activate-personal:
+    name: Activate Unity Personal on GitHub runner
+    runs-on: ubuntu-22.04
+    timeout-minutes: 120
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          lfs: false
+          fetch-depth: 1
+
+      - name: Install Unity Editor
+        uses: RageAgainstThePixel/unity-setup@v3
+        id: unity-setup
+        with:
+          unity-version: 2022.3.62f1
+          build-targets: StandaloneLinux64
+          cache-installation: true
+
+      - name: Activate Unity Personal license
+        uses: RageAgainstThePixel/activate-unity-license@v3
+        with:
+          license: personal
+          username: ${{ secrets.UNITY_EMAIL }}
+          password: ${{ secrets.UNITY_PASSWORD }}
+
+      - name: Verify editor is available
+        shell: bash
+        run: |
+          test -x "${UNITY_EDITOR_PATH}"
+          "${UNITY_EDITOR_PATH}" -version
+          echo "Unity Personal cloud activation test passed."
