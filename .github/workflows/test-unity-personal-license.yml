@@ -25,6 +25,7 @@ jobs:
           unity-version: 2022.3.62f1
           build-targets: StandaloneLinux64
           cache-installation: true
+          allow-security-alert: true
 
       - name: Activate Unity Personal license
         uses: RageAgainstThePixel/activate-unity-license@v3
