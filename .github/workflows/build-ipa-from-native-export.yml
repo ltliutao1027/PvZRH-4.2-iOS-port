@@ -1,0 +1,78 @@
+name: Build IPA from Native Unity Export
+
+on:
+  workflow_run:
+    workflows:
+      - Test Native Unity iOS Export
+    types:
+      - completed
+
+permissions:
+  actions: read
+  contents: read
+
+concurrency:
+  group: pvzrh-native-xcode-ipa
+  cancel-in-progress: false
+
+jobs:
+  xcode-ipa:
+    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main'
+    name: Compile Xcode project and package unsigned IPA
+    runs-on: macos-14
+    timeout-minutes: 240
+    steps:
+      - name: Download native Unity Xcode project
+        uses: dawidd6/action-download-artifact@v6
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          repo: ${{ github.repository }}
+          workflow: test-native-unity-ios-export.yml
+          run_id: ${{ github.event.workflow_run.id }}
+          name: PvZRH-4.2-Native-Xcode-Project
+          path: XcodeExport
+          if_no_artifact_found: fail
+
+      - name: Verify Xcode project
+        run: |
+          test -f XcodeExport/Unity-iPhone.xcodeproj/project.pbxproj
+          du -sh XcodeExport
+          xcodebuild -version
+          xcodebuild -list -project XcodeExport/Unity-iPhone.xcodeproj
+
+      - name: Build iOS app (unsigned)
+        run: |
+          xcodebuild \
+            -project XcodeExport/Unity-iPhone.xcodeproj \
+            -scheme Unity-iPhone \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath "$RUNNER_TEMP/PvZRHDerivedData" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            ENABLE_USER_SCRIPT_SANDBOXING=NO \
+            build
+
+      - name: Package unsigned IPA
+        shell: bash
+        run: |
+          APP_PATH=$(find "$RUNNER_TEMP/PvZRHDerivedData/Build/Products/Release-iphoneos" -maxdepth 1 -type d -name '*.app' -print -quit)
+          if [ -z "$APP_PATH" ]; then
+            echo "::error::Xcode did not produce an iOS .app bundle."
+            exit 1
+          fi
+          mkdir -p Payload
+          ditto "$APP_PATH" "Payload/$(basename "$APP_PATH")"
+          /usr/bin/zip -qry PvZRH-4.2-iOS-unsigned.ipa Payload
+          test -s PvZRH-4.2-iOS-unsigned.ipa
+          ls -lh PvZRH-4.2-iOS-unsigned.ipa
+
+      - name: Upload unsigned IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: PvZRH-4.2-iOS-unsigned-IPA
+          path: PvZRH-4.2-iOS-unsigned.ipa
+          if-no-files-found: error
+          retention-days: 14
