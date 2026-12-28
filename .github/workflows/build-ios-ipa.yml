@@ -1,0 +1,151 @@
+name: Build PvZRH 4.2 iOS IPA
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pvzrh-ios-build
+  cancel-in-progress: false
+
+jobs:
+  unity-export:
+    name: Unity iOS export (2022.3.62f1)
+    runs-on: ubuntu-22.04
+    timeout-minutes: 360
+    steps:
+      - name: Check Unity license secrets
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        run: |
+          if [ -z "$UNITY_LICENSE" ] || [ -z "$UNITY_EMAIL" ] || [ -z "$UNITY_PASSWORD" ]; then
+            echo "::error::Missing Unity license secrets. Add UNITY_LICENSE, UNITY_EMAIL and UNITY_PASSWORD in Settings > Secrets and variables > Actions."
+            exit 1
+          fi
+
+      - name: Free disk space
+        uses: jlumbroso/free-disk-space@v1.3.1
+        with:
+          tool-cache: true
+          android: true
+          dotnet: true
+          haskell: true
+          large-packages: true
+          docker-images: true
+          swap-storage: false
+
+      - name: Checkout repository (including Git LFS)
+        uses: actions/checkout@v4
+        with:
+          lfs: true
+          fetch-depth: 1
+
+      - name: Verify required Unity project files and LFS model
+        shell: bash
+        run: |
+          test -f ProjectSettings/ProjectVersion.txt
+          grep -q '2022.3.62f1' ProjectSettings/ProjectVersion.txt
+          test -f Assets/Scenes/level0.unity
+          test -f Assets/Scenes/level1.unity
+          test -f Assets/Editor/IOSPortBuilder.cs
+          MODEL="Assets/StreamingAssets/MaLiang/ViT_B32_Visual.mlmodelc/weights/weight.bin"
+          test -f "$MODEL"
+          MODEL_SIZE=$(stat -c%s "$MODEL")
+          echo "CoreML weight size: ${MODEL_SIZE} bytes"
+          if [ "$MODEL_SIZE" -lt 100000000 ]; then
+            echo "::error::Git LFS model was not downloaded correctly."
+            exit 1
+          fi
+
+      - name: Cache Unity Library
+        uses: actions/cache@v4
+        with:
+          path: Library
+          key: Unity-2022.3.62f1-iOS-${{ hashFiles('Assets/**', 'Packages/**', 'ProjectSettings/**') }}
+          restore-keys: |
+            Unity-2022.3.62f1-iOS-
+
+      - name: Export Xcode project with Unity
+        uses: game-ci/unity-builder@v4
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          projectPath: .
+          unityVersion: 2022.3.62f1
+          targetPlatform: iOS
+          buildMethod: IOSPortCIBuilder.PerformIOSBuild
+          allowDirtyBuild: true
+
+      - name: Verify Xcode project export
+        run: |
+          test -d XcodeExport
+          test -f XcodeExport/Unity-iPhone.xcodeproj/project.pbxproj
+          echo "Xcode project exported successfully."
+
+      - name: Upload Xcode project
+        uses: actions/upload-artifact@v4
+        with:
+          name: PvZRH-4.2-Xcode-Project
+          path: XcodeExport/
+          if-no-files-found: error
+          retention-days: 7
+
+  xcode-ipa:
+    name: Compile and package unsigned IPA
+    needs: unity-export
+    runs-on: macos-14
+    timeout-minutes: 180
+    steps:
+      - name: Download Xcode project
+        uses: actions/download-artifact@v4
+        with:
+          name: PvZRH-4.2-Xcode-Project
+          path: XcodeExport
+
+      - name: Select Xcode
+        run: |
+          xcodebuild -version
+          xcodebuild -list -project XcodeExport/Unity-iPhone.xcodeproj
+
+      - name: Build iOS app (unsigned)
+        run: |
+          xcodebuild \
+            -project XcodeExport/Unity-iPhone.xcodeproj \
+            -scheme Unity-iPhone \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath "$RUNNER_TEMP/PvZRHDerivedData" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            ENABLE_USER_SCRIPT_SANDBOXING=NO \
+            build
+
+      - name: Package IPA
+        shell: bash
+        run: |
+          APP_PATH=$(find "$RUNNER_TEMP/PvZRHDerivedData/Build/Products/Release-iphoneos" -maxdepth 1 -type d -name '*.app' -print -quit)
+          if [ -z "$APP_PATH" ]; then
+            echo "::error::Xcode did not produce an iOS .app bundle."
+            exit 1
+          fi
+          mkdir -p Payload
+          ditto "$APP_PATH" "Payload/$(basename "$APP_PATH")"
+          /usr/bin/zip -qry PvZRH-4.2-iOS-unsigned.ipa Payload
+          test -s PvZRH-4.2-iOS-unsigned.ipa
+          ls -lh PvZRH-4.2-iOS-unsigned.ipa
+
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: PvZRH-4.2-iOS-unsigned-IPA
+          path: PvZRH-4.2-iOS-unsigned.ipa
+          if-no-files-found: error
+          retention-days: 14
