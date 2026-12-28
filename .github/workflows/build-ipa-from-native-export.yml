@@ -25,7 +25,7 @@ jobs:
   xcode-ipa:
     if: (github.event_name == 'workflow_dispatch') || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main')
     name: Compile Xcode project and package unsigned IPA
-    runs-on: macos-14
+    runs-on: macos-15-intel
     timeout-minutes: 240
     steps:
       - name: Download native Unity Xcode project
