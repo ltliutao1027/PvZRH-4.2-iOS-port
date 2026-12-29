@@ -28,16 +28,38 @@ jobs:
     runs-on: macos-26-intel
     timeout-minutes: 240
     steps:
-      - name: Download native Unity Xcode project
-        uses: dawidd6/action-download-artifact@v6
-        with:
-          github_token: ${{ secrets.GITHUB_TOKEN }}
-          repo: ${{ github.repository }}
-          workflow: test-native-unity-ios-export.yml
-          run_id: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.id || inputs.export_run_id }}
-          name: PvZRH-4.2-Native-Xcode-Project
-          path: XcodeExport
-          if_no_artifact_found: fail
+      - name: Download native Unity Xcode project (streaming ZIP)
+        shell: bash
+        env:
+          EXPORT_RUN_ID: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.id || inputs.export_run_id }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          ARTIFACTS_JSON="$RUNNER_TEMP/export-artifacts.json"
+          curl --fail --silent --show-error \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/runs/$EXPORT_RUN_ID/artifacts?per_page=100" \
+            -o "$ARTIFACTS_JSON"
+          ARTIFACT_ID=$(jq -r '.artifacts[] | select(.name == "PvZRH-4.2-Native-Xcode-Project" and .expired == false) | .id' "$ARTIFACTS_JSON" | head -n 1)
+          if [ -z "$ARTIFACT_ID" ] || [ "$ARTIFACT_ID" = "null" ]; then
+            echo "::error::Native Unity Xcode project artifact not found or expired for run $EXPORT_RUN_ID"
+            exit 1
+          fi
+          echo "Downloading artifact ID: $ARTIFACT_ID"
+          ZIP_PATH="$RUNNER_TEMP/PvZRH-Native-Xcode-Project.zip"
+          curl --location --fail --silent --show-error \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/$ARTIFACT_ID/zip" \
+            -o "$ZIP_PATH"
+          echo "Downloaded archive size:"
+          ls -lh "$ZIP_PATH"
+          mkdir -p XcodeExport
+          /usr/bin/unzip -q "$ZIP_PATH" -d XcodeExport
+          rm -f "$ZIP_PATH" "$ARTIFACTS_JSON"
+          test -f XcodeExport/Unity-iPhone.xcodeproj/project.pbxproj
+          du -sh XcodeExport
 
       - name: Verify Xcode project
         run: |
