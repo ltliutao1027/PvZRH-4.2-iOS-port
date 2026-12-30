@@ -15,15 +15,17 @@ public static class Port41Round107FullScreenViewportTests
         VerifySafeInsetCoverage(new Vector2Int(2048, 1536), "iPad safe insets");
         VerifyPanCoverage(new Vector2Int(2048, 1536), new Rect(0, 0, 2048, 1536));
         VerifyPanCoverage(new Vector2Int(2532, 1170), new Rect(0, 0, 2532, 1170));
+        VerifyAutoChessPresentation(new Vector2Int(2048, 1536), "iPad AutoChess 4:3");
+        VerifyAutoChessPresentation(new Vector2Int(2532, 1170), "iPhone AutoChess");
         Debug.Log("[E107 PASS] Full-screen board coverage and pan limits across phone, iPad and wide viewports.");
     }
 
     private static void VerifyBoardCoverage(Vector2Int size, Rect safe, string label)
     {
         var pixels = new Rect(0, 0, size.x, size.y);
-        safe.height *= .9f; // Mirror the production full-screen BoardViewportController margin.
+        
         var board = new Rect(-4.5f, -2.5f, 9f, 5f);
-        var layout = BoardViewportController.ComputeLayout(board, pixels, safe, false);
+        var layout = BoardViewportController.ComputeFullScreenLayout(board, pixels, safe, false, SceneType.Day);
         float visibleHalfWidth = layout.WorldWidth * safe.width / (2f * pixels.width);
         float visibleHalfHeight = layout.HalfHeight * safe.height / pixels.height;
         Require(layout.CenterY - visibleHalfHeight <= board.yMin + .001f
@@ -41,7 +43,7 @@ public static class Port41Round107FullScreenViewportTests
     {
         var pixels = new Rect(0, 0, size.x, size.y);
         var safe = new Rect(size.x * .035f, size.y * .035f, size.x * .93f, size.y * .92f);
-        safe.height *= .9f; // Mirror the production full-screen margin. 
+        
         var board = new Rect(-4.5f, -2.5f, 9f, 5f);
         var layout = BoardViewportController.ComputeLayout(board, pixels, safe, false);
         float halfWidth = layout.WorldWidth * safe.width / (2f * pixels.width);
@@ -54,12 +56,42 @@ public static class Port41Round107FullScreenViewportTests
             $"E107 {label} keeps the complete board inside the usable safe viewport.");
     }
 
+    private static void VerifyAutoChessPresentation(Vector2Int size, string label)
+    {
+        var pixels = new Rect(0, 0, size.x, size.y);
+        var safe = new Rect(size.x * .025f, size.y * .025f, size.x * .95f, size.y * .95f);
+        // Include a larger authored background than the board grid, as production does.
+        var presentation = new Rect(-8f, -6f, 16f, 12f);
+        foreach (bool pan in new[] { false, true })
+        {
+            var layout = BoardViewportController.ComputeFullScreenLayout(
+                presentation, pixels, safe, pan, SceneType.AutoChess);
+            float halfVisibleHeight = layout.HalfHeight * safe.height * .78f / pixels.height;
+            Require(layout.CenterY - halfVisibleHeight <= presentation.yMin + .001f
+                && layout.CenterY + halfVisibleHeight >= presentation.yMax - .001f,
+                $"E107 {label} AutoChess 78% reserved viewport keeps background artwork vertically visible (pan={pan}).");
+            Require(layout.HalfHeight >= presentation.height / (2f * .78f) - .001f,
+                $"E107 {label} AutoChess 78% reserve is reflected in orthographic height.");
+            if (pan)
+            {
+                float halfVisibleWidth = layout.WorldWidth * safe.width / (2f * pixels.width);
+                Require(layout.HorizontalLimits.x - halfVisibleWidth <= presentation.xMin + .001f
+                    && layout.HorizontalLimits.y + halfVisibleWidth >= presentation.xMax - .001f,
+                    $"E107 {label} AutoChess pan limits can expose both artwork edges.");
+            }
+            else
+                Require(layout.HorizontalLimits.x <= presentation.center.x + .001f
+                    && layout.HorizontalLimits.y >= presentation.center.x - .001f,
+                    $"E107 {label} AutoChess centered framing remains valid.");
+        }
+    }
+
     private static void VerifyPanCoverage(Vector2Int size, Rect safe)
     {
         var pixels = new Rect(0, 0, size.x, size.y);
-        safe.height *= .9f; // Mirror the production full-screen margin.
+        
         var board = new Rect(-8f, -2.5f, 16f, 5f);
-        var layout = BoardViewportController.ComputeLayout(board, pixels, safe, true);
+        var layout = BoardViewportController.ComputeFullScreenLayout(board, pixels, safe, true, SceneType.Day);
         float halfWidth = layout.WorldWidth * safe.width / (2f * pixels.width);
         float leftAtMinimum = layout.HorizontalLimits.x - halfWidth;
         float rightAtMaximum = layout.HorizontalLimits.y + halfWidth;
