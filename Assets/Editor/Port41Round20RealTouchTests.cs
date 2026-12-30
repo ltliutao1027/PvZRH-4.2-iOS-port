@@ -58,13 +58,13 @@ public static class Port41Round20RealTouchTests
 
     internal static IEnumerator RunLetterbox() => Flatten(VerifyRealScene(true));
 
-    internal static IEnumerator RunFullScreenBoardViewport() => RunFullScreenBoardViewport(Width, Height, Safe);
+    internal static IEnumerator RunFullScreenBoardViewport() => RunFullScreenBoardViewport(Width, Height, Safe, 264f);
 
-    internal static IEnumerator RunFullScreenBoardViewport(int width, int height, Rect safeArea) =>
-        Flatten(VerifyRealScene(false, boardViewportOnly: true, viewportWidth: width, viewportHeight: height, viewportSafeArea: safeArea));
+    internal static IEnumerator RunFullScreenBoardViewport(int width, int height, Rect safeArea, float dpi) =>
+        Flatten(VerifyRealScene(false, boardViewportOnly: true, viewportWidth: width, viewportHeight: height, viewportSafeArea: safeArea, viewportDpi: dpi));
 
     private static IEnumerator VerifyRealScene(bool letterbox, bool boardViewportOnly = false,
-        int viewportWidth = Width, int viewportHeight = Height, Rect? viewportSafeArea = null)
+        int viewportWidth = Width, int viewportHeight = Height, Rect? viewportSafeArea = null, float viewportDpi = 264f)
     {
         Require(SystemInfo.graphicsDeviceType == GraphicsDeviceType.Metal, "E23 screenshots require Metal.");
         Require(UnityEngine.SceneManagement.SceneManager.GetActiveScene().path == ScenePath,
@@ -87,7 +87,7 @@ public static class Port41Round20RealTouchTests
         float previousAspect = camera.aspect;
         var previousRect = camera.rect;
         Rect safe = letterbox ? new Rect(0, 30, viewportWidth, viewportHeight - 60) : viewportSafeArea ?? Safe;
-        using var viewport = IOSDisplayAdapter.UseEditorViewport(safe, viewportWidth, viewportHeight, dpi: 264f, letterbox: letterbox);
+        using var viewport = IOSDisplayAdapter.UseEditorViewport(safe, viewportWidth, viewportHeight, dpi: viewportDpi, letterbox: letterbox);
         var target = new RenderTexture(viewportWidth, viewportHeight, 24, RenderTextureFormat.ARGB32) { name = $"E23 launch scene {viewportWidth}x{viewportHeight} capture" };
         var pixels = new Texture2D(viewportWidth, viewportHeight, TextureFormat.RGB24, false);
         try
@@ -102,8 +102,8 @@ public static class Port41Round20RealTouchTests
             eventSystem.SendMessage("OnApplicationFocus", true);
             yield return null;
             yield return null;
-            Require(camera.pixelWidth == viewportWidth && camera.pixelHeight == (letterbox ? Mathf.RoundToInt(viewportHeight * 0.75f) : viewportHeight) && eventSystem.pixelDragThreshold == 37,
-                $"E23 real camera/input are Retina ({camera.pixelWidth}×{camera.pixelHeight}, drag={eventSystem.pixelDragThreshold}).");
+            Require(camera.pixelWidth == viewportWidth && camera.pixelHeight == (letterbox ? Mathf.RoundToInt(viewportHeight * 0.75f) : viewportHeight) && eventSystem.pixelDragThreshold == RetinaPointerInput.DragThresholdForDpi(viewportDpi),
+                $"E23 real camera/input are Retina ({camera.pixelWidth}×{camera.pixelHeight}, dpi={viewportDpi}, drag={eventSystem.pixelDragThreshold}).");
             Debug.Log($"[E23 REAL SCENE] level0.unity, {viewportWidth}×{viewportHeight} camera canvases, 264 DPI, StandaloneInputModule touch feed.");
 
             if (boardViewportOnly)
