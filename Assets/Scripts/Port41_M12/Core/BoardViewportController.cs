@@ -144,7 +144,7 @@ public sealed class BoardViewportController : MonoBehaviour
     public static Layout ComputeLayout(Rect boardBounds, Rect pixelBounds, Rect screenSafeArea, bool horizontalPan) =>
         ComputeLayout(boardBounds, pixelBounds, screenSafeArea, horizontalPan, 5f);
 
-    internal static Layout ComputeFullScreenLayout(Rect presentationBounds, Rect pixelBounds, Rect screenSafeArea,
+    public static Layout ComputeFullScreenLayout(Rect presentationBounds, Rect pixelBounds, Rect screenSafeArea,
         bool horizontalPan, SceneType sceneType)
     {
         screenSafeArea.height *= sceneType == SceneType.AutoChess ? 0.78f : 0.9f;
@@ -240,11 +240,7 @@ public sealed class BoardViewportController : MonoBehaviour
             bounds.xMin = Mathf.Min(bounds.xMin, board.SceneLayout.Bounds.xMin - 1.65f);
             bounds.xMax = Mathf.Max(bounds.xMax, board.SceneLayout.Bounds.xMax + 2.45f);
         }
-        else
-        {
-            // Reserve the authored lower HUD/shop area before fitting the full-screen presentation.
-            safe.height *= board.SceneLayout.Type == SceneType.AutoChess ? 0.78f : 0.9f;
-        }
+        // Full-screen safe-height reservation is applied by ComputeFullScreenLayout below.
         bool rhythmStage = board != null && board.GetComponentInChildren<RhythmGame.RhythmGameManager>(false) != null;
         // Billiard's table collision area extends past the lawn artwork.
         bool fitsLawnArtwork = UsesStandardBattleFrame(board) || board.SceneLayout.Type == SceneType.BilliardBallDay;
