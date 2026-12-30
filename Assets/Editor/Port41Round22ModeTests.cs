@@ -55,6 +55,15 @@ public static class Port41Round22ModeTests
                 while (fullScreenBoard.MoveNext()) yield return fullScreenBoard.Current;
             }
             finally { (fullScreenBoard as IDisposable)?.Dispose(); }
+            foreach (var phone in new[] {
+                (width: 2796, height: 1290, safe: new Rect(90, 60, 2616, 1170), label: "iPhone 15 Pro Max"),
+                (width: 2868, height: 1320, safe: new Rect(96, 60, 2676, 1200), label: "iPhone 16/17/18 Pro Max") })
+            {
+                Debug.Log($"[E107 PHONE TOUCH] Starting {phone.label} {phone.width}x{phone.height} real-scene touch sweep.");
+                var phoneBoard = Port41Round20RealTouchTests.RunFullScreenBoardViewport(phone.width, phone.height, phone.safe);
+                try { while (phoneBoard.MoveNext()) yield return phoneBoard.Current; }
+                finally { (phoneBoard as IDisposable)?.Dispose(); }
+            }
             Require(auditedFrames >= 20, $"E25 audited authored controls across the full scene sweep ({auditedFrames} frames).");
             Require(layoutFailures.Count == 0, "E25 UI audit found layout or raycast defects:\n"
                 + string.Join("\n", layoutFailures.Distinct()));
