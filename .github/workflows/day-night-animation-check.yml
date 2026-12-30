@@ -1,0 +1,105 @@
+name: Day Night Animation Check
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  day-night-animation:
+    name: Validate Day and Night prefab animation references
+    runs-on: macos-26-intel
+    timeout-minutes: 30
+    env:
+      PORT41_VERIFICATION_ROOT: ${{ runner.temp }}
+    steps:
+      - name: Checkout repository (including Git LFS)
+        uses: actions/checkout@v4
+        with:
+          lfs: true
+          fetch-depth: 1
+
+      - name: Verify Unity project and validation entry point
+        shell: bash
+        run: |
+          test -f ProjectSettings/ProjectVersion.txt
+          grep -q '2022.3.62f1' ProjectSettings/ProjectVersion.txt
+          test -f Assets/Resources/background/sixrow/Day.prefab
+          test -f Assets/Resources/background/sixrow/Night.prefab
+          test -f Assets/Editor/Port41DayNightAnimationCheck.cs
+
+      - name: Cache Unity project Library
+        uses: actions/cache@v4
+        with:
+          path: Library
+          key: ${{ runner.os }}-Unity-Library-2022.3.62f1-${{ hashFiles('Packages/packages-lock.json') }}
+          restore-keys: |
+            ${{ runner.os }}-Unity-Library-2022.3.62f1-
+
+      - name: Install Unity Editor
+        uses: RageAgainstThePixel/unity-setup@v3
+        id: unity-setup
+        with:
+          unity-version: 2022.3.62f1
+          build-targets: iOS
+          cache-installation: true
+          allow-security-alert: true
+
+      - name: Activate Unity Personal license
+        uses: RageAgainstThePixel/activate-unity-license@v3
+        with:
+          license: personal
+          username: ${{ secrets.UNITY_EMAIL }}
+          password: ${{ secrets.UNITY_PASSWORD }}
+
+      - name: Run focused Day/Night animation validation
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import os, signal, subprocess, sys, time
+          unity = os.environ["UNITY_EDITOR_PATH"]
+          workspace = os.environ["GITHUB_WORKSPACE"]
+          log = os.path.join(os.environ["RUNNER_TEMP"], "day-night-animation-unity.log")
+          cmd = [unity, "-batchmode", "-projectPath", workspace,
+                 "-executeMethod", "Port41DayNightAnimationCheck.Run",
+                 "-stackTraceLogType", "Full", "-logFile", log]
+          print("Starting focused Day/Night validation; hard timeout is 900 seconds.", flush=True)
+          started = time.monotonic()
+          proc = subprocess.Popen(cmd, start_new_session=True)
+          try:
+              while proc.poll() is None:
+                  elapsed = int(time.monotonic() - started)
+                  try:
+                      size = os.path.getsize(log)
+                  except OSError:
+                      size = 0
+                  print(f"Unity running: {elapsed}s elapsed; log={size} bytes.", flush=True)
+                  if elapsed >= 900:
+                      print("Validation timed out at 900 seconds.", flush=True)
+                      os.killpg(proc.pid, signal.SIGTERM)
+                      try:
+                          proc.wait(timeout=10)
+                      except subprocess.TimeoutExpired:
+                          os.killpg(proc.pid, signal.SIGKILL)
+                          proc.wait()
+                      sys.exit(124)
+                  time.sleep(30)
+              print(f"Unity exited with code {proc.returncode}.", flush=True)
+              sys.exit(proc.returncode)
+          except KeyboardInterrupt:
+              os.killpg(proc.pid, signal.SIGTERM)
+              proc.wait()
+              raise
+          PY
+
+      - name: Upload validation report and logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Day-Night-Animation-Validation
+          path: |
+            ${{ runner.temp }}/day-night-animation-report.json
+            ${{ runner.temp }}/day-night-animation-unity.log
+          if-no-files-found: warn
+          retention-days: 14
