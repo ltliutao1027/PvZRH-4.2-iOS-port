@@ -27,6 +27,14 @@ jobs:
           test -f Assets/Editor/Port41Round4PlayRunner.cs
           test -f Assets/Editor/Port41Round22ModeTests.cs
 
+      - name: Cache Unity project Library
+        uses: actions/cache@v4
+        with:
+          path: Library
+          key: ${{ runner.os }}-Unity-Library-2022.3.62f1-${{ hashFiles('Packages/packages-lock.json') }}
+          restore-keys: |
+            ${{ runner.os }}-Unity-Library-2022.3.62f1-
+
       - name: Install Unity Editor with iOS Build Support
         uses: RageAgainstThePixel/unity-setup@v3
         id: unity-setup
@@ -43,6 +51,22 @@ jobs:
           username: ${{ secrets.UNITY_EMAIL }}
           password: ${{ secrets.UNITY_PASSWORD }}
 
+      - name: Capture Unity initialization diagnostics
+        shell: bash
+        run: |
+          {
+            echo "=== Timestamp ==="
+            date -u
+            echo "=== Unity Editor ==="
+            "$UNITY_EDITOR_PATH" -version
+            echo "=== Runner disk ==="
+            df -h
+            echo "=== Project directories ==="
+            du -sh Library Assets Packages 2>/dev/null || true
+            echo "=== Package lock ==="
+            shasum -a 256 Packages/packages-lock.json 2>/dev/null || true
+          } | tee "$RUNNER_TEMP/iphone-viewport-preflight.log"
+
       - name: Run real-scene iPhone viewport and touch tests on Metal
         shell: bash
         run: |
@@ -50,6 +74,7 @@ jobs:
             -batchmode \
             -projectPath "$GITHUB_WORKSPACE" \
             -executeMethod Port41Round4PlayRunner.RunRound22 \
+            -stackTraceLogType Full \
             -logFile "$RUNNER_TEMP/iphone-viewport-playmode.log"
 
       - name: Upload Unity PlayMode log
@@ -57,6 +82,8 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: iPhone-Pro-Max-Viewport-PlayMode-Log
-          path: ${{ runner.temp }}/iphone-viewport-playmode.log
+          path: |
+            ${{ runner.temp }}/iphone-viewport-playmode.log
+            ${{ runner.temp }}/iphone-viewport-preflight.log
           if-no-files-found: warn
           retention-days: 14
