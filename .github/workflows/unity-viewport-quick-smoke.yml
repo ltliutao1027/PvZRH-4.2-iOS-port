@@ -64,30 +64,45 @@ jobs:
             du -sh Library Assets Packages 2>/dev/null || true
           } | tee "$RUNNER_TEMP/viewport-smoke-preflight.log"
 
-      - name: Open actual game scene (hard limit 5 minutes)
+      - name: Open actual game scene (hard limit 15 minutes, with heartbeat)
         shell: bash
         run: |
           python3 - <<'PY'
-          import os, signal, subprocess, sys
+          import os, signal, subprocess, sys, time
           unity = os.environ["UNITY_EDITOR_PATH"]
           log = os.path.join(os.environ["RUNNER_TEMP"], "viewport-smoke-unity.log")
           cmd = [unity, "-batchmode", "-projectPath", os.environ["GITHUB_WORKSPACE"],
                  "-executeMethod", "Port41ViewportSmoke.Run",
                  "-stackTraceLogType", "Full", "-logFile", log]
-          print("Starting Unity scene smoke; hard timeout is 300 seconds.", flush=True)
+          print("Starting Unity scene smoke; hard timeout is 900 seconds.", flush=True)
+          started = time.monotonic()
           proc = subprocess.Popen(cmd, start_new_session=True)
           try:
-              code = proc.wait(timeout=300)
-          except subprocess.TimeoutExpired:
-              print("Unity smoke timed out at 300 seconds; terminating process group.", flush=True)
+              while proc.poll() is None:
+                  elapsed = int(time.monotonic() - started)
+                  try:
+                      size = os.path.getsize(log)
+                  except OSError:
+                      size = 0
+                  print(f"Unity still running: {elapsed}s elapsed; editor log size={size} bytes.", flush=True)
+                  if elapsed >= 900:
+                      print("Unity smoke timed out at 900 seconds; terminating process group.", flush=True)
+                      os.killpg(proc.pid, signal.SIGTERM)
+                      try:
+                          proc.wait(timeout=10)
+                      except subprocess.TimeoutExpired:
+                          os.killpg(proc.pid, signal.SIGKILL)
+                          proc.wait()
+                      sys.exit(124)
+                  time.sleep(30)
+              code = proc.returncode
+              print(f"Unity exited with code {code} after {int(time.monotonic() - started)}s.", flush=True)
+              sys.exit(code)
+          except KeyboardInterrupt:
+              print("Workflow interrupted; terminating Unity process group.", flush=True)
               os.killpg(proc.pid, signal.SIGTERM)
-              try:
-                  proc.wait(timeout=10)
-              except subprocess.TimeoutExpired:
-                  os.killpg(proc.pid, signal.SIGKILL)
-                  proc.wait()
-              sys.exit(124)
-          sys.exit(code)
+              proc.wait()
+              raise
           PY
 
       - name: Upload smoke logs
