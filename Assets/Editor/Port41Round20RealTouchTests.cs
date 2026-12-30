@@ -58,9 +58,13 @@ public static class Port41Round20RealTouchTests
 
     internal static IEnumerator RunLetterbox() => Flatten(VerifyRealScene(true));
 
-    internal static IEnumerator RunFullScreenBoardViewport() => Flatten(VerifyRealScene(false, boardViewportOnly: true));
+    internal static IEnumerator RunFullScreenBoardViewport() => RunFullScreenBoardViewport(Width, Height, Safe);
 
-    private static IEnumerator VerifyRealScene(bool letterbox, bool boardViewportOnly = false)
+    internal static IEnumerator RunFullScreenBoardViewport(int width, int height, Rect safeArea) =>
+        Flatten(VerifyRealScene(false, boardViewportOnly: true, viewportWidth: width, viewportHeight: height, viewportSafeArea: safeArea));
+
+    private static IEnumerator VerifyRealScene(bool letterbox, bool boardViewportOnly = false,
+        int viewportWidth = Width, int viewportHeight = Height, Rect? viewportSafeArea = null)
     {
         Require(SystemInfo.graphicsDeviceType == GraphicsDeviceType.Metal, "E23 screenshots require Metal.");
         Require(UnityEngine.SceneManagement.SceneManager.GetActiveScene().path == ScenePath,
@@ -82,15 +86,15 @@ public static class Port41Round20RealTouchTests
         var previousTarget = camera.targetTexture;
         float previousAspect = camera.aspect;
         var previousRect = camera.rect;
-        Rect safe = letterbox ? new Rect(0, 30, Width, Height - 60) : Safe;
-        using var viewport = IOSDisplayAdapter.UseEditorViewport(safe, Width, Height, dpi: 264f, letterbox: letterbox);
-        var target = new RenderTexture(Width, Height, 24, RenderTextureFormat.ARGB32) { name = "E23 launch scene Retina capture" };
-        var pixels = new Texture2D(Width, Height, TextureFormat.RGB24, false);
+        Rect safe = letterbox ? new Rect(0, 30, viewportWidth, viewportHeight - 60) : viewportSafeArea ?? Safe;
+        using var viewport = IOSDisplayAdapter.UseEditorViewport(safe, viewportWidth, viewportHeight, dpi: 264f, letterbox: letterbox);
+        var target = new RenderTexture(viewportWidth, viewportHeight, 24, RenderTextureFormat.ARGB32) { name = $"E23 launch scene {viewportWidth}x{viewportHeight} capture" };
+        var pixels = new Texture2D(viewportWidth, viewportHeight, TextureFormat.RGB24, false);
         try
         {
             Require(target.Create(), "E23 allocates an actual 2048 by 1536 camera buffer.");
             camera.targetTexture = target;
-            camera.aspect = Width / (float)Height;
+            camera.aspect = viewportWidth / (float)viewportHeight;
             camera.rect = new Rect(0, 0, 1, 1);
             module.inputOverride = input;
             // A batch editor window cannot receive OS foreground focus. Give the actual
@@ -98,14 +102,14 @@ public static class Port41Round20RealTouchTests
             eventSystem.SendMessage("OnApplicationFocus", true);
             yield return null;
             yield return null;
-            Require(camera.pixelWidth == Width && camera.pixelHeight == (letterbox ? 1152 : Height) && eventSystem.pixelDragThreshold == 37,
+            Require(camera.pixelWidth == viewportWidth && camera.pixelHeight == (letterbox ? Mathf.RoundToInt(viewportHeight * 0.75f) : viewportHeight) && eventSystem.pixelDragThreshold == 37,
                 $"E23 real camera/input are Retina ({camera.pixelWidth}×{camera.pixelHeight}, drag={eventSystem.pixelDragThreshold}).");
             Debug.Log("[E23 REAL SCENE] level0.unity, 2048×1536 camera canvases, 264 DPI, StandaloneInputModule touch feed.");
 
             if (boardViewportOnly)
             {
                 Require(!IOSDisplayAdapter.UsesLetterbox && camera.rect == new Rect(0f, 0f, 1f, 1f)
-                    && camera.pixelWidth == Width && camera.pixelHeight == Height,
+                    && camera.pixelWidth == viewportWidth && camera.pixelHeight == viewportHeight,
                     "E107 board sweep runs in the real full-screen 2048×1536 viewport, not the legacy 16:9 frame.");
                 yield return Port41Round22BBoardTests.RunLive(camera, input,
                     file => Capture(camera, target, pixels, file.EndsWith(".png", StringComparison.Ordinal) ? file : file + ".png"));
