@@ -38,6 +38,9 @@ jobs:
           test -f Assets/Scenes/level1.unity
           test -f Assets/Editor/IOSPortBuilder.cs
           test -f Assets/Editor/IOSPortCIBuilder.cs
+          test -f Assets/AppIcon1024.png
+          test -f Assets/Font/fzcq.ttf
+          test -f "Assets/TextMesh Pro/Resources/TMP Settings.asset"
           MODEL="Assets/StreamingAssets/MaLiang/ViT_B32_Visual.mlmodelc/weights/weight.bin"
           test -f "$MODEL"
           MODEL_SIZE=$(stat -c%s "$MODEL")
@@ -89,6 +92,10 @@ jobs:
           test -d XcodeExport
           test -f XcodeExport/Unity-iPhone.xcodeproj/project.pbxproj
           echo "Native Unity iOS export completed successfully."
+          PLIST="XcodeExport/Info.plist"
+          test -f "$PLIST"
+          /usr/libexec/PlistBuddy -c "Print :UIApplicationSceneManifest:UISceneConfigurations:UIWindowSceneSessionRoleApplication:0:UISceneDelegateClassName" "$PLIST" | grep -q "IOSSceneLifecycleDelegate"
+          echo "iOS scene lifecycle delegate is present in the exported Info.plist."
 
       - name: Upload Xcode project for the next job
         uses: actions/upload-artifact@v4
@@ -153,6 +160,19 @@ jobs:
           ditto "$APP_PATH" "Payload/$(basename "$APP_PATH")"
           /usr/bin/zip -qry PvZRH-4.2-iOS-unsigned.ipa Payload
           test -s PvZRH-4.2-iOS-unsigned.ipa
+          unzip -tq PvZRH-4.2-iOS-unsigned.ipa
+          IPA_INFO=$(unzip -Z1 PvZRH-4.2-iOS-unsigned.ipa | grep -m1 '^Payload/[^/]\\+\\.app/Info.plist
+      - name: Upload unsigned IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: PvZRH-4.2-iOS-unsigned-IPA
+          path: PvZRH-4.2-iOS-unsigned.ipa
+          if-no-files-found: error
+          retention-days: 14
+)
+          test -n "$IPA_INFO"
+          unzip -p PvZRH-4.2-iOS-unsigned.ipa "$IPA_INFO" > "$RUNNER_TEMP/IPA-Info.plist"
+          plutil -lint "$RUNNER_TEMP/IPA-Info.plist"
           ls -lh PvZRH-4.2-iOS-unsigned.ipa
 
       - name: Upload unsigned IPA
