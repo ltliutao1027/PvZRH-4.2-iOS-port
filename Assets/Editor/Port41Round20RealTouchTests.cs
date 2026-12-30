@@ -92,7 +92,7 @@ public static class Port41Round20RealTouchTests
         var pixels = new Texture2D(viewportWidth, viewportHeight, TextureFormat.RGB24, false);
         try
         {
-            Require(target.Create(), "E23 allocates an actual 2048 by 1536 camera buffer.");
+            Require(target.Create(), $"E23 allocates an actual {viewportWidth} by {viewportHeight} camera buffer.");
             camera.targetTexture = target;
             camera.aspect = viewportWidth / (float)viewportHeight;
             camera.rect = new Rect(0, 0, 1, 1);
@@ -104,15 +104,16 @@ public static class Port41Round20RealTouchTests
             yield return null;
             Require(camera.pixelWidth == viewportWidth && camera.pixelHeight == (letterbox ? Mathf.RoundToInt(viewportHeight * 0.75f) : viewportHeight) && eventSystem.pixelDragThreshold == 37,
                 $"E23 real camera/input are Retina ({camera.pixelWidth}×{camera.pixelHeight}, drag={eventSystem.pixelDragThreshold}).");
-            Debug.Log("[E23 REAL SCENE] level0.unity, 2048×1536 camera canvases, 264 DPI, StandaloneInputModule touch feed.");
+            Debug.Log($"[E23 REAL SCENE] level0.unity, {viewportWidth}×{viewportHeight} camera canvases, 264 DPI, StandaloneInputModule touch feed.");
 
             if (boardViewportOnly)
             {
                 Require(!IOSDisplayAdapter.UsesLetterbox && camera.rect == new Rect(0f, 0f, 1f, 1f)
                     && camera.pixelWidth == viewportWidth && camera.pixelHeight == viewportHeight,
-                    "E107 board sweep runs in the real full-screen 2048×1536 viewport, not the legacy 16:9 frame.");
-                yield return Port41Round22BBoardTests.RunLive(camera, input,
-                    file => Capture(camera, target, pixels, file.EndsWith(".png", StringComparison.Ordinal) ? file : file + ".png"));
+                    $"E107 board sweep runs in the real full-screen {viewportWidth}×{viewportHeight} viewport, not the legacy 16:9 frame.");
+                // Board-only sweeps deliberately omit screenshot capture: the shared capture helper
+                // uses the legacy 2048×1536 fixture dimensions and is not valid for phone buffers.
+                yield return Port41Round22BBoardTests.RunLive(camera, input, null);
                 yield break;
             }
 
