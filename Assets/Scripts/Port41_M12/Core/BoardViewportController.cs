@@ -144,9 +144,17 @@ public sealed class BoardViewportController : MonoBehaviour
     public static Layout ComputeLayout(Rect boardBounds, Rect pixelBounds, Rect screenSafeArea, bool horizontalPan) =>
         ComputeLayout(boardBounds, pixelBounds, screenSafeArea, horizontalPan, 5f);
 
-    private static Layout ComputeLayout(Rect boardBounds, Rect pixelBounds, Rect screenSafeArea, bool horizontalPan,
-        float minimumHalfHeight)
+    internal static Layout ComputeFullScreenLayout(Rect presentationBounds, Rect pixelBounds, Rect screenSafeArea,
+        bool horizontalPan, SceneType sceneType)
     {
+        screenSafeArea.height *= sceneType == SceneType.AutoChess ? 0.78f : 0.9f;
+        return ComputeLayout(presentationBounds, pixelBounds, screenSafeArea, horizontalPan, 5f);
+    }
+
+    private static Layout ComputeLayout(Rect boardBounds, Rect pixelBounds, Rect screenSafeArea, bool horizontalPan,
+        float minimumHalfHeight, float safeHeightScale = 1f)
+    {
+        screenSafeArea.height *= safeHeightScale;
         float width = Mathf.Max(pixelBounds.width, 1f);
         float height = Mathf.Max(pixelBounds.height, 1f);
         Rect safe = Rect.MinMaxRect(Mathf.Max(pixelBounds.xMin, screenSafeArea.xMin),
@@ -234,7 +242,7 @@ public sealed class BoardViewportController : MonoBehaviour
         }
         else
         {
-            // The older full-screen geometry remains available to editor fixtures.
+            // Reserve the authored lower HUD/shop area before fitting the full-screen presentation.
             safe.height *= board.SceneLayout.Type == SceneType.AutoChess ? 0.78f : 0.9f;
         }
         bool rhythmStage = board != null && board.GetComponentInChildren<RhythmGame.RhythmGameManager>(false) != null;
@@ -245,7 +253,10 @@ public sealed class BoardViewportController : MonoBehaviour
             : letterbox && fitsLawnArtwork
             ? new Layout(IOSDisplayAdapter.BattleOrthoSize, 0f, Vector2.one * StandardBattleCenterX,
                 2f * IOSDisplayAdapter.BattleOrthoSize * IOSDisplayAdapter.TargetAspect)
-            : ComputeLayout(bounds, pixels, safe, horizontalPan, letterbox ? SpecialBoardMinimumHalfHeight : 5f);
+            : letterbox
+            ? ComputeLayout(bounds, pixels, safe, horizontalPan, SpecialBoardMinimumHalfHeight)
+            : ComputeLayout(bounds, pixels, IOSDisplayAdapter.SafeArea, horizontalPan, 5f,
+                board.SceneLayout.Type == SceneType.AutoChess ? 0.78f : 0.9f);
         if (captureCount > 0 && (lastPixelRect != pixels || lastSafeArea != safeArea || lastLetterbox != letterbox
             || currentLayout.WorldWidth != nextLayout.WorldWidth
             || currentLayout.HorizontalLimits != nextLayout.HorizontalLimits))
