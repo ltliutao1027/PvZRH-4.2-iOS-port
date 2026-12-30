@@ -8,10 +8,21 @@ permissions:
 
 jobs:
   scene-smoke:
-    name: Unity actual-scene load (guarded)
-    runs-on: macos-26-intel
-    timeout-minutes: 30
+    name: Unity actual-scene load and full-screen geometry
+    runs-on: ubuntu-22.04
+    timeout-minutes: 45
     steps:
+      - name: Free disk space
+        uses: jlumbroso/free-disk-space@v1.3.1
+        with:
+          tool-cache: true
+          android: true
+          dotnet: true
+          haskell: true
+          large-packages: true
+          docker-images: true
+          swap-storage: false
+
       - name: Checkout repository (including Git LFS)
         uses: actions/checkout@v4
         with:
@@ -25,6 +36,7 @@ jobs:
           grep -q '2022.3.62f1' ProjectSettings/ProjectVersion.txt
           test -f Assets/Scenes/level0.unity
           test -f Assets/Editor/Port41ViewportSmoke.cs
+          test -f Assets/Editor/Port41Round107FullScreenViewportTests.cs
 
       - name: Cache Unity project Library
         uses: actions/cache@v4
@@ -64,17 +76,18 @@ jobs:
             du -sh Library Assets Packages 2>/dev/null || true
           } | tee "$RUNNER_TEMP/viewport-smoke-preflight.log"
 
-      - name: Open actual game scene (hard limit 15 minutes, with heartbeat)
+      - name: Open actual game scene and verify full-screen geometry
         shell: bash
         run: |
           python3 - <<'PY'
           import os, signal, subprocess, sys, time
           unity = os.environ["UNITY_EDITOR_PATH"]
+          workspace = os.environ["GITHUB_WORKSPACE"]
           log = os.path.join(os.environ["RUNNER_TEMP"], "viewport-smoke-unity.log")
-          cmd = [unity, "-batchmode", "-projectPath", os.environ["GITHUB_WORKSPACE"],
+          cmd = [unity, "-batchmode", "-nographics", "-projectPath", workspace,
                  "-executeMethod", "Port41ViewportSmoke.Run",
                  "-stackTraceLogType", "Full", "-logFile", log]
-          print("Starting Unity scene smoke; hard timeout is 900 seconds.", flush=True)
+          print("Starting Unity scene and viewport smoke; hard timeout is 1800 seconds.", flush=True)
           started = time.monotonic()
           proc = subprocess.Popen(cmd, start_new_session=True)
           try:
@@ -84,9 +97,9 @@ jobs:
                       size = os.path.getsize(log)
                   except OSError:
                       size = 0
-                  print(f"Unity still running: {elapsed}s elapsed; editor log size={size} bytes.", flush=True)
-                  if elapsed >= 900:
-                      print("Unity smoke timed out at 900 seconds; terminating process group.", flush=True)
+                  print(f"Unity running: {elapsed}s elapsed; log={size} bytes.", flush=True)
+                  if elapsed >= 1800:
+                      print("Unity smoke timed out at 1800 seconds.", flush=True)
                       os.killpg(proc.pid, signal.SIGTERM)
                       try:
                           proc.wait(timeout=10)
@@ -95,11 +108,9 @@ jobs:
                           proc.wait()
                       sys.exit(124)
                   time.sleep(30)
-              code = proc.returncode
-              print(f"Unity exited with code {code} after {int(time.monotonic() - started)}s.", flush=True)
-              sys.exit(code)
+              print(f"Unity exited with code {proc.returncode}.", flush=True)
+              sys.exit(proc.returncode)
           except KeyboardInterrupt:
-              print("Workflow interrupted; terminating Unity process group.", flush=True)
               os.killpg(proc.pid, signal.SIGTERM)
               proc.wait()
               raise
