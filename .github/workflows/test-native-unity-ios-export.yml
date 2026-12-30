@@ -90,6 +90,14 @@ jobs:
           test -f XcodeExport/Unity-iPhone.xcodeproj/project.pbxproj
           echo "Native Unity iOS export completed successfully."
 
+      - name: Upload Xcode project for the next job
+        uses: actions/upload-artifact@v4
+        with:
+          name: PvZRH-4.2-Native-Xcode-Project
+          path: XcodeExport/
+          if-no-files-found: error
+          retention-days: 7
+
       - name: Show Unity log on failure
         if: failure()
         shell: bash
