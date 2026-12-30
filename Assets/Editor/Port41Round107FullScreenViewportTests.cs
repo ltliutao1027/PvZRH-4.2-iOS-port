@@ -81,7 +81,10 @@ public static class Port41Round107FullScreenViewportTests
             float halfVisibleHeight = layout.HalfHeight * effectiveSafe.height / pixels.height;
             Require(layout.CenterY - halfVisibleHeight <= presentation.yMin + .001f
                 && layout.CenterY + halfVisibleHeight >= presentation.yMax - .001f,
-                $"E107 {label} AutoChess 78% reserved viewport keeps background artwork vertically visible (pan={pan}).");
+                $"E107 {label} AutoChess 78% reserved viewport keeps background artwork vertically visible (pan={pan}); " +
+                $"halfHeight={layout.HalfHeight:F4}, centerY={layout.CenterY:F4}, effectiveSafeHeight={effectiveSafe.height:F2}, " +
+                $"screenHeight={pixels.height:F0}, visibleHeight={2f * halfVisibleHeight:F4}, " +
+                $"requiredHalfHeight={presentation.height * pixels.height / (2f * effectiveSafe.height):F4}.");
             Require(layout.HalfHeight >= presentation.height / (2f * .78f) - .001f,
                 $"E107 {label} AutoChess 78% reserve is reflected in orthographic height.");
             if (pan)
