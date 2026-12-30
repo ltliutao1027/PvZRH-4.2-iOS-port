@@ -94,7 +94,17 @@ jobs:
           echo "Native Unity iOS export completed successfully."
           PLIST="XcodeExport/Info.plist"
           test -f "$PLIST"
-          /usr/libexec/PlistBuddy -c "Print :UIApplicationSceneManifest:UISceneConfigurations:UIWindowSceneSessionRoleApplication:0:UISceneDelegateClassName" "$PLIST" | grep -q "IOSSceneLifecycleDelegate"
+          python3 - <<'PY'
+          import plistlib
+          with open("XcodeExport/Info.plist", "rb") as f:
+              info = plistlib.load(f)
+          manifest = info.get("UIApplicationSceneManifest", {})
+          configurations = manifest.get("UISceneConfigurations", {})
+          scenes = configurations.get("UIWindowSceneSessionRoleApplication", [])
+          delegates = [scene.get("UISceneDelegateClassName", "") for scene in scenes]
+          if not any("IOSSceneLifecycleDelegate" in name for name in delegates):
+              raise SystemExit("iOS scene lifecycle delegate is missing from exported Info.plist")
+          PY
           echo "iOS scene lifecycle delegate is present in the exported Info.plist."
 
       - name: Upload Xcode project for the next job
