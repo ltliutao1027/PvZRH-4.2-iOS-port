@@ -7,16 +7,20 @@ public static class Port41Round107FullScreenViewportTests
     public static void Run()
     {
         VerifyBoardCoverage(new Vector2Int(2532, 1170), new Rect(0, 0, 2532, 1170), "iPhone 19.5:9");
+        VerifyBoardCoverage(new Vector2Int(2796, 1290), new Rect(0, 0, 2796, 1290), "iPhone 15 Pro Max 19.5:9");
         VerifyBoardCoverage(new Vector2Int(1920, 1080), new Rect(0, 0, 1920, 1080), "16:9");
         VerifyBoardCoverage(new Vector2Int(2048, 1536), new Rect(0, 0, 2048, 1536), "iPad 4:3");
         VerifyBoardCoverage(new Vector2Int(2732, 2048), new Rect(0, 0, 2732, 2048), "large iPad 4:3");
         VerifyBoardCoverage(new Vector2Int(2560, 1080), new Rect(0, 0, 2560, 1080), "wide display");
         VerifySafeInsetCoverage(new Vector2Int(2532, 1170), "iPhone safe insets");
+        VerifySafeInsetCoverage(new Vector2Int(2796, 1290), "iPhone 15 Pro Max safe insets");
         VerifySafeInsetCoverage(new Vector2Int(2048, 1536), "iPad safe insets");
         VerifyPanCoverage(new Vector2Int(2048, 1536), new Rect(0, 0, 2048, 1536));
         VerifyPanCoverage(new Vector2Int(2532, 1170), new Rect(0, 0, 2532, 1170));
+        VerifyPanCoverage(new Vector2Int(2796, 1290), new Rect(0, 0, 2796, 1290));
         VerifyAutoChessPresentation(new Vector2Int(2048, 1536), "iPad AutoChess 4:3");
         VerifyAutoChessPresentation(new Vector2Int(2532, 1170), "iPhone AutoChess");
+        VerifyAutoChessPresentation(new Vector2Int(2796, 1290), "iPhone 15 Pro Max AutoChess");
         Debug.Log("[E107 PASS] Full-screen board coverage and pan limits across phone, iPad and wide viewports.");
     }
 
