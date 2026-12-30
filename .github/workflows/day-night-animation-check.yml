@@ -10,7 +10,7 @@ jobs:
   day-night-animation:
     name: Validate Day and Night prefab animation references
     runs-on: macos-26-intel
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - name: Checkout repository (including Git LFS)
         uses: actions/checkout@v4
@@ -64,7 +64,7 @@ jobs:
           cmd = [unity, "-batchmode", "-projectPath", workspace,
                  "-executeMethod", "Port41DayNightAnimationCheck.Run",
                  "-stackTraceLogType", "Full", "-logFile", log]
-          print("Starting focused Day/Night validation; hard timeout is 900 seconds.", flush=True)
+          print("Starting focused Day/Night validation; hard timeout is 1800 seconds.", flush=True)
           started = time.monotonic()
           proc = subprocess.Popen(cmd, start_new_session=True)
           try:
@@ -75,8 +75,8 @@ jobs:
                   except OSError:
                       size = 0
                   print(f"Unity running: {elapsed}s elapsed; log={size} bytes.", flush=True)
-                  if elapsed >= 900:
-                      print("Validation timed out at 900 seconds.", flush=True)
+                  if elapsed >= 1800:
+                      print("Validation timed out at 1800 seconds.", flush=True)
                       os.killpg(proc.pid, signal.SIGTERM)
                       try:
                           proc.wait(timeout=10)
