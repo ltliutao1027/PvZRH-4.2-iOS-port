@@ -49,12 +49,15 @@ public static class Port41Round22ModeTests
                 while (realScene.MoveNext()) yield return realScene.Current;
             }
             finally { (realScene as IDisposable)?.Dispose(); }
-            var fullScreenBoard = Port41Round20RealTouchTests.RunFullScreenBoardViewport();
-            try
+            foreach (var ipad in new[] {
+                (width: 2048, height: 1536, safe: new Rect(42, 30, 1972, 1476), dpi: 264f, label: "iPad 4:3"),
+                (width: 2732, height: 2048, safe: new Rect(56, 40, 2620, 1968), dpi: 264f, label: "large iPad 4:3") })
             {
-                while (fullScreenBoard.MoveNext()) yield return fullScreenBoard.Current;
+                Debug.Log($"[E107 IPAD FULLSCREEN] Starting {ipad.label} {ipad.width}x{ipad.height} edge-to-edge viewport and real board touch checks.");
+                var ipadBoard = Port41Round20RealTouchTests.RunFullScreenBoardViewport(ipad.width, ipad.height, ipad.safe, ipad.dpi);
+                try { while (ipadBoard.MoveNext()) yield return ipadBoard.Current; }
+                finally { (ipadBoard as IDisposable)?.Dispose(); }
             }
-            finally { (fullScreenBoard as IDisposable)?.Dispose(); }
             foreach (var phone in new[] {
                 (width: 2796, height: 1290, safe: new Rect(90, 60, 2616, 1170), dpi: 460f, label: "iPhone 15 Pro Max"),
                 (width: 2868, height: 1320, safe: new Rect(96, 60, 2676, 1200), dpi: 460f, label: "iPhone 16/17/18 Pro Max") })
