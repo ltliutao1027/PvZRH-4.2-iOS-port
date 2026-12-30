@@ -26,6 +26,7 @@ jobs:
           test -f Assets/Resources/background/sixrow/Day.prefab
           test -f Assets/Resources/background/sixrow/Night.prefab
           test -f Assets/Editor/Port41DayNightAnimationCheck.cs
+          command -v xvfb-run
 
       - name: Cache Unity project Library
         uses: actions/cache@v4
@@ -61,10 +62,10 @@ jobs:
           unity = os.environ["UNITY_EDITOR_PATH"]
           workspace = os.environ["GITHUB_WORKSPACE"]
           log = os.path.join(os.environ["RUNNER_TEMP"], "day-night-animation-unity.log")
-          cmd = [unity, "-batchmode", "-projectPath", workspace,
+          cmd = ["xvfb-run", "-a", unity, "-batchmode", "-projectPath", workspace,
                  "-executeMethod", "Port41DayNightAnimationCheck.Run",
                  "-stackTraceLogType", "Full", "-logFile", log]
-          print("Starting focused Day/Night validation; hard timeout is 1800 seconds.", flush=True)
+          print("Starting focused Day/Night validation under Xvfb; hard timeout is 1800 seconds.", flush=True)
           started = time.monotonic()
           proc = subprocess.Popen(cmd, start_new_session=True)
           try:
