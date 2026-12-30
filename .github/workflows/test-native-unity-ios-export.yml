@@ -174,16 +174,3 @@ jobs:
           path: PvZRH-4.2-iOS-unsigned.ipa
           if-no-files-found: error
           retention-days: 14
-)
-          test -n "$IPA_INFO"
-          unzip -p PvZRH-4.2-iOS-unsigned.ipa "$IPA_INFO" > "$RUNNER_TEMP/IPA-Info.plist"
-          plutil -lint "$RUNNER_TEMP/IPA-Info.plist"
-          ls -lh PvZRH-4.2-iOS-unsigned.ipa
-
-      - name: Upload unsigned IPA
-        uses: actions/upload-artifact@v4
-        with:
-          name: PvZRH-4.2-iOS-unsigned-IPA
-          path: PvZRH-4.2-iOS-unsigned.ipa
-          if-no-files-found: error
-          retention-days: 14
