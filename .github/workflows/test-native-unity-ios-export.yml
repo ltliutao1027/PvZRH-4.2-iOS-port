@@ -161,7 +161,12 @@ jobs:
           /usr/bin/zip -qry PvZRH-4.2-iOS-unsigned.ipa Payload
           test -s PvZRH-4.2-iOS-unsigned.ipa
           unzip -tq PvZRH-4.2-iOS-unsigned.ipa
-          IPA_INFO=$(unzip -Z1 PvZRH-4.2-iOS-unsigned.ipa | grep -m1 '^Payload/[^/]\\+\\.app/Info.plist
+          IPA_INFO=$(unzip -Z1 PvZRH-4.2-iOS-unsigned.ipa | awk '/^Payload\\/.*\\.app\\/Info.plist$/ { print; exit }')
+          test -n "$IPA_INFO"
+          unzip -p PvZRH-4.2-iOS-unsigned.ipa "$IPA_INFO" > "$RUNNER_TEMP/IPA-Info.plist"
+          plutil -lint "$RUNNER_TEMP/IPA-Info.plist"
+          ls -lh PvZRH-4.2-iOS-unsigned.ipa
+
       - name: Upload unsigned IPA
         uses: actions/upload-artifact@v4
         with:
