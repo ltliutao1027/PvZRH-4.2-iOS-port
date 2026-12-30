@@ -125,13 +125,14 @@ public static class Port41Round20RealTouchTests
                         $"E107 {host.name} UI canvas spans the full {viewportWidth}×{viewportHeight} camera viewport.");
                 }
                 var safeAdapters = Object.FindObjectsOfType<UISafeAreaAdapter>(true);
-                Vector2 safeCenter = IOSDisplayAdapter.SafeArea.center;
+                Rect testSafeArea = viewportSafeArea ?? Safe;
+                Vector2 safeCenter = testSafeArea.center;
                 Vector2 outsideSafe = new Vector2(1f, viewportHeight * 0.5f);
                 foreach (var adapter in safeAdapters)
                 {
                     Require(adapter.IsRaycastLocationValid(safeCenter, camera),
                         $"E107 {adapter.name} accepts touches inside the iPad/iPhone safe area.");
-                    Require(adapter.IsRaycastLocationValid(outsideSafe, camera) == IOSDisplayAdapter.SafeArea.Contains(outsideSafe),
+                    Require(adapter.IsRaycastLocationValid(outsideSafe, camera) == testSafeArea.Contains(outsideSafe),
                         $"E107 {adapter.name} applies the configured safe-area boundary to touch filtering.");
                 }
                 Debug.Log($"[E107 FULLSCREEN VERIFIED] {viewportWidth}×{viewportHeight}; camera and both UI canvases cover the full render target; letterbox clear camera disabled; safe-area adapters={safeAdapters.Length}.");
