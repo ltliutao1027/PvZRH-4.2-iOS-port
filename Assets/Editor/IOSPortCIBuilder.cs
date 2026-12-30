@@ -16,7 +16,7 @@ public static class IOSPortCIBuilder
             Path.Combine(projectRoot, "XcodeExport"));
         Environment.SetEnvironmentVariable(
             "PORT41_IOS_BUNDLE_ID",
-            "com.example.pvzrh");
+            "com.lianolt.pvzrh");
         Environment.SetEnvironmentVariable(
             "PORT41_IOS_TEAM_ID",
             "");
