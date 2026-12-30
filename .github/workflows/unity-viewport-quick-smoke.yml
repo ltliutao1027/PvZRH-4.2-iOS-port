@@ -1,0 +1,102 @@
+name: Unity Viewport Quick Smoke
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  scene-smoke:
+    name: Unity actual-scene load (guarded)
+    runs-on: macos-26-intel
+    timeout-minutes: 30
+    steps:
+      - name: Checkout repository (including Git LFS)
+        uses: actions/checkout@v4
+        with:
+          lfs: true
+          fetch-depth: 1
+
+      - name: Verify Unity project and smoke entry point
+        shell: bash
+        run: |
+          test -f ProjectSettings/ProjectVersion.txt
+          grep -q '2022.3.62f1' ProjectSettings/ProjectVersion.txt
+          test -f Assets/Scenes/level0.unity
+          test -f Assets/Editor/Port41ViewportSmoke.cs
+
+      - name: Cache Unity project Library
+        uses: actions/cache@v4
+        with:
+          path: Library
+          key: ${{ runner.os }}-Unity-Library-2022.3.62f1-${{ hashFiles('Packages/packages-lock.json') }}
+          restore-keys: |
+            ${{ runner.os }}-Unity-Library-2022.3.62f1-
+
+      - name: Install Unity Editor with iOS Build Support
+        uses: RageAgainstThePixel/unity-setup@v3
+        id: unity-setup
+        with:
+          unity-version: 2022.3.62f1
+          build-targets: iOS
+          cache-installation: true
+          allow-security-alert: true
+
+      - name: Activate Unity Personal license
+        uses: RageAgainstThePixel/activate-unity-license@v3
+        with:
+          license: personal
+          username: ${{ secrets.UNITY_EMAIL }}
+          password: ${{ secrets.UNITY_PASSWORD }}
+
+      - name: Capture Unity initialization diagnostics
+        shell: bash
+        run: |
+          {
+            echo "=== UTC timestamp ==="
+            date -u
+            echo "=== Unity Editor ==="
+            "$UNITY_EDITOR_PATH" -version
+            echo "=== Disk ==="
+            df -h
+            echo "=== Project sizes ==="
+            du -sh Library Assets Packages 2>/dev/null || true
+          } | tee "$RUNNER_TEMP/viewport-smoke-preflight.log"
+
+      - name: Open actual game scene (hard limit 5 minutes)
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import os, signal, subprocess, sys
+          unity = os.environ["UNITY_EDITOR_PATH"]
+          log = os.path.join(os.environ["RUNNER_TEMP"], "viewport-smoke-unity.log")
+          cmd = [unity, "-batchmode", "-projectPath", os.environ["GITHUB_WORKSPACE"],
+                 "-executeMethod", "Port41ViewportSmoke.Run",
+                 "-stackTraceLogType", "Full", "-logFile", log]
+          print("Starting Unity scene smoke; hard timeout is 300 seconds.", flush=True)
+          proc = subprocess.Popen(cmd, start_new_session=True)
+          try:
+              code = proc.wait(timeout=300)
+          except subprocess.TimeoutExpired:
+              print("Unity smoke timed out at 300 seconds; terminating process group.", flush=True)
+              os.killpg(proc.pid, signal.SIGTERM)
+              try:
+                  proc.wait(timeout=10)
+              except subprocess.TimeoutExpired:
+                  os.killpg(proc.pid, signal.SIGKILL)
+                  proc.wait()
+              sys.exit(124)
+          sys.exit(code)
+          PY
+
+      - name: Upload smoke logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Unity-Viewport-Quick-Smoke-Logs
+          path: |
+            ${{ runner.temp }}/viewport-smoke-unity.log
+            ${{ runner.temp }}/viewport-smoke-preflight.log
+          if-no-files-found: warn
+          retention-days: 14
