@@ -1,4 +1,3 @@
-#if UNITY_IOS
 using System;
 using System.IO;
 using UnityEditor;
@@ -60,4 +59,3 @@ internal static class IOSSceneLifecyclePostBuild
             ?? throw new InvalidDataException($"{key} must be a dictionary in Info.plist.");
     }
 }
-#endif
