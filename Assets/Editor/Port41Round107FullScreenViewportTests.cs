@@ -57,6 +57,7 @@ public static class Port41Round107FullScreenViewportTests
     private static void VerifyPanCoverage(Vector2Int size, Rect safe)
     {
         var pixels = new Rect(0, 0, size.x, size.y);
+        safe.height *= .9f; // Mirror the production full-screen margin.
         var board = new Rect(-8f, -2.5f, 16f, 5f);
         var layout = BoardViewportController.ComputeLayout(board, pixels, safe, true);
         float halfWidth = layout.WorldWidth * safe.width / (2f * pixels.width);
