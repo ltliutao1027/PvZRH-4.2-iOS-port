@@ -23,11 +23,12 @@ public static class Port41Round107FullScreenViewportTests
     private static void VerifyBoardCoverage(Vector2Int size, Rect safe, string label)
     {
         var pixels = new Rect(0, 0, size.x, size.y);
-        
+        var effectiveSafe = safe;
+        effectiveSafe.height *= 0.9f;
         var board = new Rect(-4.5f, -2.5f, 9f, 5f);
         var layout = BoardViewportController.ComputeFullScreenLayout(board, pixels, safe, false, SceneType.Day);
-        float visibleHalfWidth = layout.WorldWidth * safe.width / (2f * pixels.width);
-        float visibleHalfHeight = layout.HalfHeight * safe.height / pixels.height;
+        float visibleHalfWidth = layout.WorldWidth * effectiveSafe.width / (2f * pixels.width);
+        float visibleHalfHeight = layout.HalfHeight * effectiveSafe.height / pixels.height;
         Require(layout.CenterY - visibleHalfHeight <= board.yMin + .001f
             && layout.CenterY + visibleHalfHeight >= board.yMax - .001f,
             $"E107 {label} keeps the complete board height visible.");
@@ -43,11 +44,12 @@ public static class Port41Round107FullScreenViewportTests
     {
         var pixels = new Rect(0, 0, size.x, size.y);
         var safe = new Rect(size.x * .035f, size.y * .035f, size.x * .93f, size.y * .92f);
-        
+        var effectiveSafe = safe;
+        effectiveSafe.height *= .9f;
         var board = new Rect(-4.5f, -2.5f, 9f, 5f);
-        var layout = BoardViewportController.ComputeLayout(board, pixels, safe, false);
-        float halfWidth = layout.WorldWidth * safe.width / (2f * pixels.width);
-        float halfHeight = layout.HalfHeight * safe.height / pixels.height;
+        var layout = BoardViewportController.ComputeFullScreenLayout(board, pixels, safe, false, SceneType.Day);
+        float halfWidth = layout.WorldWidth * effectiveSafe.width / (2f * pixels.width);
+        float halfHeight = layout.HalfHeight * effectiveSafe.height / pixels.height;
         Require(layout.CenterY - halfHeight <= board.yMin + .001f
             && layout.CenterY + halfHeight >= board.yMax - .001f
             && layout.HorizontalLimits.x <= board.center.x + .001f
@@ -64,9 +66,11 @@ public static class Port41Round107FullScreenViewportTests
         var presentation = new Rect(-8f, -6f, 16f, 12f);
         foreach (bool pan in new[] { false, true })
         {
+            var effectiveSafe = safe;
+            effectiveSafe.height *= .78f;
             var layout = BoardViewportController.ComputeFullScreenLayout(
                 presentation, pixels, safe, pan, SceneType.AutoChess);
-            float halfVisibleHeight = layout.HalfHeight * safe.height * .78f / pixels.height;
+            float halfVisibleHeight = layout.HalfHeight * effectiveSafe.height / pixels.height;
             Require(layout.CenterY - halfVisibleHeight <= presentation.yMin + .001f
                 && layout.CenterY + halfVisibleHeight >= presentation.yMax - .001f,
                 $"E107 {label} AutoChess 78% reserved viewport keeps background artwork vertically visible (pan={pan}).");
@@ -74,7 +78,7 @@ public static class Port41Round107FullScreenViewportTests
                 $"E107 {label} AutoChess 78% reserve is reflected in orthographic height.");
             if (pan)
             {
-                float halfVisibleWidth = layout.WorldWidth * safe.width / (2f * pixels.width);
+                float halfVisibleWidth = layout.WorldWidth * effectiveSafe.width / (2f * pixels.width);
                 Require(layout.HorizontalLimits.x - halfVisibleWidth <= presentation.xMin + .001f
                     && layout.HorizontalLimits.y + halfVisibleWidth >= presentation.xMax - .001f,
                     $"E107 {label} AutoChess pan limits can expose both artwork edges.");
@@ -91,8 +95,10 @@ public static class Port41Round107FullScreenViewportTests
         var pixels = new Rect(0, 0, size.x, size.y);
         
         var board = new Rect(-8f, -2.5f, 16f, 5f);
+        var effectiveSafe = safe;
+        effectiveSafe.height *= .9f;
         var layout = BoardViewportController.ComputeFullScreenLayout(board, pixels, safe, true, SceneType.Day);
-        float halfWidth = layout.WorldWidth * safe.width / (2f * pixels.width);
+        float halfWidth = layout.WorldWidth * effectiveSafe.width / (2f * pixels.width);
         float leftAtMinimum = layout.HorizontalLimits.x - halfWidth;
         float rightAtMaximum = layout.HorizontalLimits.y + halfWidth;
         Require(leftAtMinimum <= board.xMin + .001f && rightAtMaximum >= board.xMax - .001f,
