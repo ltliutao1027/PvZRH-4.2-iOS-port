@@ -2,6 +2,15 @@ name: Verify iPhone Pro Max Viewports (Metal PlayMode)
 
 on:
   workflow_dispatch:
+    inputs:
+      mode:
+        description: "Warm the Unity Library cache first, or run the real-scene regression"
+        type: choice
+        required: true
+        default: regression
+        options:
+          - regression
+          - warm-cache
 
 permissions:
   contents: read
@@ -10,7 +19,7 @@ jobs:
   viewport-playmode:
     name: Real-scene viewport and touch regression
     runs-on: macos-26-intel
-    timeout-minutes: 120
+    timeout-minutes: ${{ inputs.mode == 'warm-cache' && 240 || 120 }}
     steps:
       - name: Checkout repository (including Git LFS)
         uses: actions/checkout@v4
@@ -28,6 +37,7 @@ jobs:
           test -f Assets/Editor/Port41Round22ModeTests.cs
 
       - name: Cache Unity project Library
+        id: unity-library-cache
         uses: actions/cache@v4
         with:
           path: Library
@@ -59,26 +69,45 @@ jobs:
             date -u
             echo "=== Unity Editor ==="
             "$UNITY_EDITOR_PATH" -version
+            echo "=== Library cache hit ==="
+            echo "${{ steps.unity-library-cache.outputs.cache-hit }}"
             echo "=== Runner disk ==="
             df -h
             echo "=== Project directories ==="
             du -sh Library Assets Packages 2>/dev/null || true
+            echo "=== Asset database files ==="
+            ls -lah Library/ArtifactDB Library/SourceAssetDB 2>/dev/null || true
             echo "=== Package lock ==="
             shasum -a 256 Packages/packages-lock.json 2>/dev/null || true
           } | tee "$RUNNER_TEMP/iphone-viewport-preflight.log"
 
-      - name: Run real-scene iPhone viewport and touch tests on Metal
+      - name: Warm Unity Library and Asset Database
+        if: inputs.mode == 'warm-cache'
         shell: bash
         run: |
-          "$UNITY_EDITOR_PATH" \
-            -batchmode \
-            -projectPath "$GITHUB_WORKSPACE" \
-            -executeMethod Port41Round4PlayRunner.RunRound22 \
-            -stackTraceLogType Full \
-            -logFile "$RUNNER_TEMP/iphone-viewport-playmode.log"
+          "$UNITY_EDITOR_PATH"             -batchmode             -projectPath "$GITHUB_WORKSPACE"             -quit             -stackTraceLogType Full             -logFile "$RUNNER_TEMP/unity-library-warmup.log"
+          test -d Library
+          test -f Library/ArtifactDB
+
+      - name: Run real-scene iPhone viewport and touch tests on Metal
+        if: inputs.mode == 'regression'
+        shell: bash
+        run: |
+          "$UNITY_EDITOR_PATH"             -batchmode             -projectPath "$GITHUB_WORKSPACE"             -executeMethod Port41Round4PlayRunner.RunRound22             -stackTraceLogType Full             -logFile "$RUNNER_TEMP/iphone-viewport-playmode.log"
+
+      - name: Upload Unity Library warm-up log
+        if: always() && inputs.mode == 'warm-cache'
+        uses: actions/upload-artifact@v4
+        with:
+          name: Unity-Library-Warmup-Log
+          path: |
+            ${{ runner.temp }}/unity-library-warmup.log
+            ${{ runner.temp }}/iphone-viewport-preflight.log
+          if-no-files-found: warn
+          retention-days: 14
 
       - name: Upload Unity PlayMode log
-        if: always()
+        if: always() && inputs.mode == 'regression'
         uses: actions/upload-artifact@v4
         with:
           name: iPhone-Pro-Max-Viewport-PlayMode-Log
