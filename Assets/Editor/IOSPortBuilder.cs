@@ -205,7 +205,7 @@ public static class IOSPortBuilder
         }
         if (string.IsNullOrWhiteSpace(bundleId))
         {
-            bundleId = "com.example.pvzrh";
+            bundleId = "com.lianolt.pvzrh";
         }
         PlayerSettings.SetApplicationIdentifier(BuildTargetGroup.iOS, bundleId);
         PlayerSettings.productName = "PvZ融合版";
