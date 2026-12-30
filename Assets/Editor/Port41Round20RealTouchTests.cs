@@ -110,9 +110,31 @@ public static class Port41Round20RealTouchTests
 
             if (boardViewportOnly)
             {
+                var displayAdapter = GameAPP.gameAPP.GetComponent<IOSDisplayAdapter>();
                 Require(!IOSDisplayAdapter.UsesLetterbox && camera.rect == new Rect(0f, 0f, 1f, 1f)
+                    && camera.pixelRect == new Rect(0f, 0f, viewportWidth, viewportHeight)
                     && camera.pixelWidth == viewportWidth && camera.pixelHeight == viewportHeight,
-                    $"E107 board sweep runs in the real full-screen {viewportWidth}×{viewportHeight} viewport, not the legacy 16:9 frame.");
+                    $"E107 {viewportWidth}×{viewportHeight} camera occupies every display pixel; no 16:9 viewport remains.");
+                Require(displayAdapter != null && (displayAdapter.ClearCamera == null || !displayAdapter.ClearCamera.enabled),
+                    $"E107 {viewportWidth}×{viewportHeight} has no enabled letterbox clear camera to paint black bars.");
+                foreach (var host in new[] { GameAPP.canvas, GameAPP.canvasUp })
+                {
+                    var canvas = host.GetComponent<Canvas>();
+                    Require(canvas.renderMode == RenderMode.ScreenSpaceCamera && canvas.worldCamera == camera
+                        && canvas.pixelRect == camera.pixelRect && host.GetComponent<GraphicRaycaster>() != null,
+                        $"E107 {host.name} UI canvas spans the full {viewportWidth}×{viewportHeight} camera viewport.");
+                }
+                var safeAdapters = Object.FindObjectsOfType<UISafeAreaAdapter>(true);
+                Vector2 safeCenter = IOSDisplayAdapter.SafeArea.center;
+                Vector2 outsideSafe = new Vector2(1f, viewportHeight * 0.5f);
+                foreach (var adapter in safeAdapters)
+                {
+                    Require(adapter.IsRaycastLocationValid(safeCenter, camera),
+                        $"E107 {adapter.name} accepts touches inside the iPad/iPhone safe area.");
+                    Require(adapter.IsRaycastLocationValid(outsideSafe, camera) == IOSDisplayAdapter.SafeArea.Contains(outsideSafe),
+                        $"E107 {adapter.name} applies the configured safe-area boundary to touch filtering.");
+                }
+                Debug.Log($"[E107 FULLSCREEN VERIFIED] {viewportWidth}×{viewportHeight}; camera and both UI canvases cover the full render target; letterbox clear camera disabled; safe-area adapters={safeAdapters.Length}.");
                 // Board-only sweeps deliberately omit screenshot capture: the shared capture helper
                 // uses the legacy 2048×1536 fixture dimensions and is not valid for phone buffers.
                 yield return Port41Round22BBoardTests.RunLive(camera, input, null);
