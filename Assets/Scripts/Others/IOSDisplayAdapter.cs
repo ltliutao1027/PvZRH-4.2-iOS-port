@@ -137,7 +137,7 @@ public class IOSDisplayAdapter : MonoBehaviour
 		}
 	}
 
-	internal static Rect SafeArea
+	public static Rect SafeArea
 	{
 		get
 		{

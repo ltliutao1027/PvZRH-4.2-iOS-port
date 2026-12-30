@@ -4,8 +4,8 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 
 /// <summary>
-/// Fast CI smoke check: verifies Unity can open the actual game scene without
-/// entering PlayMode or running the full viewport/touch regression suite.
+/// CI smoke check: opens the actual game scene and runs the focused full-screen
+/// geometry regression suite without entering PlayMode or requiring a GPU.
 /// </summary>
 public static class Port41ViewportSmoke
 {
@@ -20,6 +20,8 @@ public static class Port41ViewportSmoke
         Debug.Log($"[VIEWPORT SMOKE PASS] Loaded actual game scene: {scene.path}; " +
                   $"root objects={scene.rootCount}; active build target={EditorUserBuildSettings.activeBuildTarget}.");
 
+        Port41Round107FullScreenViewportTests.Run();
+        Debug.Log("[VIEWPORT SMOKE PASS] Full-screen geometry checks passed for iPhone Pro Max and iPad viewports.");
         EditorApplication.Exit(0);
     }
 }
