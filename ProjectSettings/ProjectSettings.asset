@@ -167,7 +167,7 @@ PlayerSettings:
   androidMaxAspectRatio: 2
   applicationIdentifier:
     Standalone: com.LanPiaoPiao.PlantsVsZombiesRH
-    iPhone: com.example.pvzrh
+    iPhone: com.lianolt.pvzrh
   buildNumber:
     Standalone: 0
     VisionOS: 0
