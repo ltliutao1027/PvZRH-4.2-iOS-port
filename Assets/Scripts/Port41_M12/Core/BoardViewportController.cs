@@ -147,7 +147,9 @@ public sealed class BoardViewportController : MonoBehaviour
     public static Layout ComputeFullScreenLayout(Rect presentationBounds, Rect pixelBounds, Rect screenSafeArea,
         bool horizontalPan, SceneType sceneType)
     {
+        float originalCenterY = screenSafeArea.center.y;
         screenSafeArea.height *= sceneType == SceneType.AutoChess ? 0.78f : 0.9f;
+        screenSafeArea.y = originalCenterY - screenSafeArea.height * 0.5f;
         return ComputeLayout(presentationBounds, pixelBounds, screenSafeArea, horizontalPan, 5f);
     }
 
