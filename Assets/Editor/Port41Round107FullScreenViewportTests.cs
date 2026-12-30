@@ -39,6 +39,7 @@ public static class Port41Round107FullScreenViewportTests
     {
         var pixels = new Rect(0, 0, size.x, size.y);
         var safe = new Rect(size.x * .035f, size.y * .035f, size.x * .93f, size.y * .92f);
+        safe.height *= .9f; // Mirror the production full-screen margin. 
         var board = new Rect(-4.5f, -2.5f, 9f, 5f);
         var layout = BoardViewportController.ComputeLayout(board, pixels, safe, false);
         float halfWidth = layout.WorldWidth * safe.width / (2f * pixels.width);
