@@ -102,9 +102,11 @@ public static class Port41Round20RealTouchTests
             eventSystem.SendMessage("OnApplicationFocus", true);
             yield return null;
             yield return null;
-            Require(camera.pixelWidth == viewportWidth && camera.pixelHeight == (letterbox ? Mathf.RoundToInt(viewportHeight * 0.75f) : viewportHeight) && eventSystem.pixelDragThreshold == RetinaPointerInput.DragThresholdForDpi(viewportDpi),
+            Require(camera.pixelWidth == viewportWidth && camera.pixelHeight == (letterbox ? Mathf.RoundToInt(viewportHeight * 0.75f) : viewportHeight)
+                && Mathf.Abs(camera.aspect - viewportWidth / (float)viewportHeight) < 0.001f
+                && eventSystem.pixelDragThreshold == RetinaPointerInput.DragThresholdForDpi(viewportDpi),
                 $"E23 real camera/input are Retina ({camera.pixelWidth}×{camera.pixelHeight}, dpi={viewportDpi}, drag={eventSystem.pixelDragThreshold}).");
-            Debug.Log($"[E23 REAL SCENE] level0.unity, {viewportWidth}×{viewportHeight} camera canvases, 264 DPI, StandaloneInputModule touch feed.");
+            Debug.Log($"[E23 REAL SCENE] level0.unity, {viewportWidth}×{viewportHeight} camera canvases, {viewportDpi} DPI, StandaloneInputModule touch feed.");
 
             if (boardViewportOnly)
             {
