@@ -49,6 +49,12 @@ public static class Port41Round22ModeTests
                 while (realScene.MoveNext()) yield return realScene.Current;
             }
             finally { (realScene as IDisposable)?.Dispose(); }
+            var fullScreenBoard = Port41Round20RealTouchTests.RunFullScreenBoardViewport();
+            try
+            {
+                while (fullScreenBoard.MoveNext()) yield return fullScreenBoard.Current;
+            }
+            finally { (fullScreenBoard as IDisposable)?.Dispose(); }
             Require(auditedFrames >= 20, $"E25 audited authored controls across the full scene sweep ({auditedFrames} frames).");
             Require(layoutFailures.Count == 0, "E25 UI audit found layout or raycast defects:\n"
                 + string.Join("\n", layoutFailures.Distinct()));
