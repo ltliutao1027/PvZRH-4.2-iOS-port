@@ -65,6 +65,7 @@ public static class Port41EngineeringTests
 				Port41Round18Tests.TestE21,
 				Port41Round19Tests.TestE22,
 				Port41Round20RealTouchTests.Run,
+				Port41Round107FullScreenViewportTests.Run,
 				Port41Round21VisionLetterboxTests.Run,
 				Port41Round22ModeTests.Run,
 				Port41Round23FullParityTests.Run,
