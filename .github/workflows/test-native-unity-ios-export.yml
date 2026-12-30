@@ -1,4 +1,4 @@
-name: Test Native Unity iOS Export
+name: Build PvZRH iOS IPA (Unity Export + Xcode)
 
 on:
   workflow_dispatch:
@@ -98,10 +98,59 @@ jobs:
             tail -n 240 "$RUNNER_TEMP/unity-ios-export.log"
           fi
 
-      - name: Upload Xcode project
-        uses: actions/upload-artifact@v4
+
+  xcode-ipa:
+    name: Compile and package unsigned IPA
+    needs: unity-ios-export
+    runs-on: macos-26-intel
+    timeout-minutes: 240
+    steps:
+      - name: Download Xcode project from this workflow
+        uses: actions/download-artifact@v4
         with:
           name: PvZRH-4.2-Native-Xcode-Project
-          path: XcodeExport/
+          path: XcodeExport
+
+      - name: Verify Xcode project
+        run: |
+          test -f XcodeExport/Unity-iPhone.xcodeproj/project.pbxproj
+          du -sh XcodeExport
+          xcodebuild -version
+          xcodebuild -list -project XcodeExport/Unity-iPhone.xcodeproj
+
+      - name: Build iOS app (unsigned)
+        run: |
+          xcodebuild \
+            -project XcodeExport/Unity-iPhone.xcodeproj \
+            -scheme Unity-iPhone \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath "$RUNNER_TEMP/PvZRHDerivedData" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            ENABLE_USER_SCRIPT_SANDBOXING=NO \
+            build
+
+      - name: Package unsigned IPA
+        shell: bash
+        run: |
+          APP_PATH=$(find "$RUNNER_TEMP/PvZRHDerivedData/Build/Products/Release-iphoneos" -maxdepth 1 -type d -name '*.app' -print -quit)
+          if [ -z "$APP_PATH" ]; then
+            echo "::error::Xcode did not produce an iOS .app bundle."
+            exit 1
+          fi
+          mkdir -p Payload
+          ditto "$APP_PATH" "Payload/$(basename "$APP_PATH")"
+          /usr/bin/zip -qry PvZRH-4.2-iOS-unsigned.ipa Payload
+          test -s PvZRH-4.2-iOS-unsigned.ipa
+          ls -lh PvZRH-4.2-iOS-unsigned.ipa
+
+      - name: Upload unsigned IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: PvZRH-4.2-iOS-unsigned-IPA
+          path: PvZRH-4.2-iOS-unsigned.ipa
           if-no-files-found: error
-          retention-days: 7
+          retention-days: 14
