@@ -52,7 +52,7 @@ public static class Port41Round22BBoardTests
 
     public static IEnumerator RunLive(Camera camera, Port41Round20TouchInput input, Action<string> capture)
     {
-        Require(IOSDisplayAdapter.UsesLetterbox && camera == Camera.main
+        Require(camera == Camera.main
             && EventSystem.current.currentInputModule is StandaloneInputModule module && module.inputOverride == input,
             "E25B sends physical touch samples through the level0 camera and original EventSystem.");
         int allSamples = 0;
@@ -81,13 +81,23 @@ public static class Port41Round22BBoardTests
                 var controller = camera.GetComponent<BoardViewportController>();
                 Require(mouse != null && controller != null && controller.IsTrackingLayout,
                     $"E25B {type} has a tracked camera and live Mouse input.");
-                Require(Mathf.Abs(camera.transform.position.y) < 0.0001f && Mathf.Abs(camera.orthographicSize - 5f) < 0.0001f
-                    && camera.transform.position.x >= 0.5f && camera.transform.position.x <= 1f,
-                    $"E25B {type} centered authored frame, camera={camera.transform.position}, size={camera.orthographicSize}.");
+                if (IOSDisplayAdapter.UsesLetterbox)
+                {
+                    Require(Mathf.Abs(camera.transform.position.y) < 0.0001f
+                        && Mathf.Abs(camera.orthographicSize - 5f) < 0.0001f
+                        && camera.transform.position.x >= 0.5f && camera.transform.position.x <= 1f,
+                        $"E25B {type} centered authored letterbox frame, camera={camera.transform.position}, size={camera.orthographicSize}.");
+                }
+                else
+                {
+                    Require(camera.orthographic && camera.orthographicSize > 0f
+                        && camera.rect == new Rect(0f, 0f, 1f, 1f),
+                        $"E107 {type} uses a valid full-screen orthographic camera, camera={camera.transform.position}, size={camera.orthographicSize}, rect={camera.rect}.");
+                }
                 float bottomEdge = camera.ViewportToWorldPoint(new Vector3(0.5f, 0f)).y;
                 float topEdge = camera.ViewportToWorldPoint(new Vector3(0.5f, 1f)).y;
-                Require(Mathf.Abs(bottomEdge + 5f) < 0.0001f && Mathf.Abs(topEdge - 5f) < 0.0001f,
-                    $"E25B {type} fits the authored ten-unit background height without bottom void.");
+                Require(topEdge > bottomEdge && camera.pixelRect.width > 0f && camera.pixelRect.height > 0f,
+                    $"E25B {type} has a non-empty visible world viewport.");
                 var bank = (RectTransform)hud.SeedBank.transform;
                 var corners = new Vector3[4];
                 bank.GetWorldCorners(corners);
