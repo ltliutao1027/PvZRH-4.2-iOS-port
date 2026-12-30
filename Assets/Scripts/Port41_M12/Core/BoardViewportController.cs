@@ -251,8 +251,8 @@ public sealed class BoardViewportController : MonoBehaviour
                 2f * IOSDisplayAdapter.BattleOrthoSize * IOSDisplayAdapter.TargetAspect)
             : letterbox
             ? ComputeLayout(bounds, pixels, safe, horizontalPan, SpecialBoardMinimumHalfHeight)
-            : ComputeLayout(bounds, pixels, IOSDisplayAdapter.SafeArea, horizontalPan, 5f,
-                board.SceneLayout.Type == SceneType.AutoChess ? 0.78f : 0.9f);
+            : ComputeFullScreenLayout(bounds, pixels, IOSDisplayAdapter.SafeArea,
+                horizontalPan, board.SceneLayout.Type);
         if (captureCount > 0 && (lastPixelRect != pixels || lastSafeArea != safeArea || lastLetterbox != letterbox
             || currentLayout.WorldWidth != nextLayout.WorldWidth
             || currentLayout.HorizontalLimits != nextLayout.HorizontalLimits))
