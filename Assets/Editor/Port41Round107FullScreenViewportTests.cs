@@ -21,8 +21,7 @@ public static class Port41Round107FullScreenViewportTests
     private static void VerifyBoardCoverage(Vector2Int size, Rect safe, string label)
     {
         var pixels = new Rect(0, 0, size.x, size.y);
-        var board = new Rect(-4.5f, -2.5f, 9f, 5f);
-        var layout = BoardViewportController.ComputeLayout(board, pixels, safe, false);
+        safe.height *= .9f; // Mirror the production full-screen BoardViewportController margin.\n        var board = new Rect(-4.5f, -2.5f, 9f, 5f);\n        var layout = BoardViewportController.ComputeLayout(board, pixels, safe, false);
         float visibleHalfWidth = layout.WorldWidth * safe.width / (2f * pixels.width);
         float visibleHalfHeight = layout.HalfHeight * safe.height / pixels.height;
         Require(layout.CenterY - visibleHalfHeight <= board.yMin + .001f
