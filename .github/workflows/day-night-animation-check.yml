@@ -11,8 +11,6 @@ jobs:
     name: Validate Day and Night prefab animation references
     runs-on: macos-26-intel
     timeout-minutes: 30
-    env:
-      PORT41_VERIFICATION_ROOT: ${{ runner.temp }}
     steps:
       - name: Checkout repository (including Git LFS)
         uses: actions/checkout@v4
@@ -55,6 +53,8 @@ jobs:
 
       - name: Run focused Day/Night animation validation
         shell: bash
+        env:
+          PORT41_VERIFICATION_ROOT: ${{ runner.temp }}
         run: |
           python3 - <<'PY'
           import os, signal, subprocess, sys, time
