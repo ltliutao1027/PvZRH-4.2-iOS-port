@@ -132,7 +132,7 @@ public class IOSDisplayAdapter : MonoBehaviour
 #if UNITY_EDITOR
 			return editorLetterbox;
 #else
-			return true;
+			return false;
 #endif
 		}
 	}
