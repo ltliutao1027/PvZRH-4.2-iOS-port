@@ -1,0 +1,80 @@
+workflows:
+  day-night-animation-check:
+    name: PvZRH Day/Night Animation Check
+    instance_type: mac_mini_m2
+    max_build_duration: 120
+    environment:
+      # Codemagic's preinstalled Unity version is used to bootstrap Unity Hub.
+      unity: 2022.3.62f2
+      groups:
+        - unity_credentials
+    scripts:
+      - name: Activate Unity license
+        script: |
+          "$UNITY_HOME/Contents/MacOS/Unity" -batchmode -quit -logFile - \
+            -serial "${UNITY_SERIAL}" \
+            -username "${UNITY_EMAIL}" \
+            -password "${UNITY_PASSWORD}"
+      - name: Install exact project Unity Editor and iOS module
+        script: |
+          set -e
+          HUB="/Applications/Unity Hub.app/Contents/MacOS/Unity Hub"
+          yes Y | "$HUB" -- --headless install --version 2022.3.62f1 --changeset 4af31df58517 -a arm64
+          yes Y | "$HUB" -- --headless install-modules --version 2022.3.62f1 -m ios -a arm64
+          test -x "/Applications/Unity/Hub/Editor/2022.3.62f1/Unity.app/Contents/MacOS/Unity"
+      - name: Verify repository inputs
+        script: |
+          set -e
+          grep -q '2022.3.62f1' ProjectSettings/ProjectVersion.txt
+          test -f Assets/Resources/background/sixrow/Day.prefab
+          test -f Assets/Resources/background/sixrow/Night.prefab
+          test -f Assets/Editor/Port41DayNightAnimationCheck.cs
+          mkdir -p logs
+      - name: Run focused Day/Night animation validation
+        script: |
+          python3 - <<'PY'
+          import os, signal, subprocess, sys, time
+          unity = "/Applications/Unity/Hub/Editor/2022.3.62f1/Unity.app/Contents/MacOS/Unity"
+          workspace = os.environ["CM_BUILD_DIR"]
+          log = os.path.join(workspace, "logs", "day-night-animation-unity.log")
+          cmd = [unity, "-batchmode", "-projectPath", workspace,
+                 "-executeMethod", "Port41DayNightAnimationCheck.Run",
+                 "-stackTraceLogType", "Full", "-logFile", log]
+          os.environ["PORT41_VERIFICATION_ROOT"] = os.path.join(workspace, "logs")
+          print("Starting validation; hard timeout is 1800 seconds.", flush=True)
+          started = time.monotonic()
+          proc = subprocess.Popen(cmd, start_new_session=True)
+          try:
+              while proc.poll() is None:
+                  elapsed = int(time.monotonic() - started)
+                  try:
+                      size = os.path.getsize(log)
+                  except OSError:
+                      size = 0
+                  print(f"Unity running: {elapsed}s elapsed; log={size} bytes.", flush=True)
+                  if elapsed >= 1800:
+                      print("Validation timed out at 1800 seconds.", flush=True)
+                      os.killpg(proc.pid, signal.SIGTERM)
+                      try:
+                          proc.wait(timeout=10)
+                      except subprocess.TimeoutExpired:
+                          os.killpg(proc.pid, signal.SIGKILL)
+                          proc.wait()
+                      sys.exit(124)
+                  time.sleep(30)
+              print(f"Unity exited with code {proc.returncode}.", flush=True)
+              sys.exit(proc.returncode)
+          except KeyboardInterrupt:
+              os.killpg(proc.pid, signal.SIGTERM)
+              proc.wait()
+              raise
+          PY
+    artifacts:
+      - logs/day-night-animation-report.json
+      - logs/day-night-animation-unity.log
+    publishing:
+      scripts:
+        - name: Return Unity license
+          script: |
+            "$UNITY_HOME/Contents/MacOS/Unity" -batchmode -quit -logFile - \
+              -returnlicense -username "${UNITY_EMAIL}" -password "${UNITY_PASSWORD}"
