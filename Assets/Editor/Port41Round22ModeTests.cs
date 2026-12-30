@@ -56,11 +56,11 @@ public static class Port41Round22ModeTests
             }
             finally { (fullScreenBoard as IDisposable)?.Dispose(); }
             foreach (var phone in new[] {
-                (width: 2796, height: 1290, safe: new Rect(90, 60, 2616, 1170), label: "iPhone 15 Pro Max"),
-                (width: 2868, height: 1320, safe: new Rect(96, 60, 2676, 1200), label: "iPhone 16/17/18 Pro Max") })
+                (width: 2796, height: 1290, safe: new Rect(90, 60, 2616, 1170), dpi: 460f, label: "iPhone 15 Pro Max"),
+                (width: 2868, height: 1320, safe: new Rect(96, 60, 2676, 1200), dpi: 460f, label: "iPhone 16/17/18 Pro Max") })
             {
                 Debug.Log($"[E107 PHONE TOUCH] Starting {phone.label} {phone.width}x{phone.height} real-scene touch sweep.");
-                var phoneBoard = Port41Round20RealTouchTests.RunFullScreenBoardViewport(phone.width, phone.height, phone.safe);
+                var phoneBoard = Port41Round20RealTouchTests.RunFullScreenBoardViewport(phone.width, phone.height, phone.safe, phone.dpi);
                 try { while (phoneBoard.MoveNext()) yield return phoneBoard.Current; }
                 finally { (phoneBoard as IDisposable)?.Dispose(); }
             }
