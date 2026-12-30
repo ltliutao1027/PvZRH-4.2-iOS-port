@@ -161,7 +161,7 @@ jobs:
           /usr/bin/zip -qry PvZRH-4.2-iOS-unsigned.ipa Payload
           test -s PvZRH-4.2-iOS-unsigned.ipa
           unzip -tq PvZRH-4.2-iOS-unsigned.ipa
-          IPA_INFO=$(unzip -Z1 PvZRH-4.2-iOS-unsigned.ipa | awk '/^Payload\\/.*\\.app\\/Info.plist$/ { print; exit }')
+          IPA_INFO=$(unzip -Z1 PvZRH-4.2-iOS-unsigned.ipa | grep -m1 -E '^Payload/[^/]+[.]app/Info[.]plist$' || true)
           test -n "$IPA_INFO"
           unzip -p PvZRH-4.2-iOS-unsigned.ipa "$IPA_INFO" > "$RUNNER_TEMP/IPA-Info.plist"
           plutil -lint "$RUNNER_TEMP/IPA-Info.plist"
