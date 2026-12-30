@@ -58,7 +58,9 @@ public static class Port41Round20RealTouchTests
 
     internal static IEnumerator RunLetterbox() => Flatten(VerifyRealScene(true));
 
-    private static IEnumerator VerifyRealScene(bool letterbox)
+    internal static IEnumerator RunFullScreenBoardViewport() => Flatten(VerifyRealScene(false, boardViewportOnly: true));
+
+    private static IEnumerator VerifyRealScene(bool letterbox, bool boardViewportOnly = false)
     {
         Require(SystemInfo.graphicsDeviceType == GraphicsDeviceType.Metal, "E23 screenshots require Metal.");
         Require(UnityEngine.SceneManagement.SceneManager.GetActiveScene().path == ScenePath,
@@ -99,6 +101,16 @@ public static class Port41Round20RealTouchTests
             Require(camera.pixelWidth == Width && camera.pixelHeight == (letterbox ? 1152 : Height) && eventSystem.pixelDragThreshold == 37,
                 $"E23 real camera/input are Retina ({camera.pixelWidth}×{camera.pixelHeight}, drag={eventSystem.pixelDragThreshold}).");
             Debug.Log("[E23 REAL SCENE] level0.unity, 2048×1536 camera canvases, 264 DPI, StandaloneInputModule touch feed.");
+
+            if (boardViewportOnly)
+            {
+                Require(!IOSDisplayAdapter.UsesLetterbox && camera.rect == new Rect(0f, 0f, 1f, 1f)
+                    && camera.pixelWidth == Width && camera.pixelHeight == Height,
+                    "E107 board sweep runs in the real full-screen 2048×1536 viewport, not the legacy 16:9 frame.");
+                yield return Port41Round22BBoardTests.RunLive(camera, input,
+                    file => Capture(camera, target, pixels, file.EndsWith(".png", StringComparison.Ordinal) ? file : file + ".png"));
+                yield break;
+            }
 
             if (letterbox) yield return Port41Round21VisionLetterboxTests.VerifyDisplays(camera, target, pixels);
             var campaigns = Port41Round4PlayRunner.RunSuites(letterbox ? 21 : 20,
