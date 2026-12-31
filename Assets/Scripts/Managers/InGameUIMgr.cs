@@ -312,6 +312,13 @@ public class InGameUIMgr : MonoBehaviour
 		FitAuthoredHud();
 	}
 
+	public static float GetSeedLibraryLeftInset(bool isMobile, Vector2Int viewportSize, float dpi, float canvasScale)
+	{
+		if (!isMobile || viewportSize.x <= viewportSize.y) return 12f;
+		float edgeGestureInset = UISafeAreaAdapter.TouchTargetPixels(dpi) / Mathf.Max(0.01f, canvasScale);
+		return Mathf.Max(12f, edgeGestureInset);
+	}
+
 	private void FitAuthoredHud()
 	{
 		if (authoredHud == null || !(transform is RectTransform rect)) return;
@@ -432,7 +439,9 @@ public class InGameUIMgr : MonoBehaviour
 		float heightScale = (rect.rect.height - 180f) / 513f;
 		float widthScale = (rect.rect.width - 24f) / 1020f;
 		float libraryScale = Mathf.Clamp(Mathf.Min(heightScale, widthScale), 0.55f, 1.35f);
-		InGameHudControls.Pin(Bottom, transform, Vector2.zero, new Vector2(12, 10), libraryScale);
+		float libraryLeftInset = GetSeedLibraryLeftInset(Application.isMobilePlatform,
+			IOSDisplayAdapter.ViewportSize, IOSDisplayAdapter.PointerDpi, canvasScale);
+		InGameHudControls.Pin(Bottom, transform, Vector2.zero, new Vector2(libraryLeftInset, 10), libraryScale);
 		if (authoredHud.Inputs != null)
 		{
 			InGameHudControls.Pin(authoredHud.Inputs, transform, new Vector2(1f, 0f), new Vector2(-78f, 78f), 2.1f);
