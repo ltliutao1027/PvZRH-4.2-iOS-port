@@ -109,7 +109,9 @@ public static class Port41Round107FullScreenViewportTests
         // asymmetric to model a landscape device with a side cutout.
         var safe = new Rect(size.x * .055f, size.y * .025f, size.x * .90f, size.y * .95f);
         var artwork = new Rect(-18f, -2.5f, 36f, 5f);
-        var layout = BoardViewportController.ComputeFullScreenLayout(artwork, pixels, safe, true, SceneType.Day);
+        var board = new Rect(-8f, -2.5f, 16f, 5f);
+        var layout = BoardViewportController.WithPanBounds(
+            BoardViewportController.ComputeFullScreenLayout(board, pixels, safe, true, SceneType.Day), artwork);
         float halfViewportWidth = layout.WorldWidth * 0.5f;
         float leftAtMinimum = layout.HorizontalLimits.x - halfViewportWidth;
         float rightAtMaximum = layout.HorizontalLimits.y + halfViewportWidth;
@@ -119,7 +121,7 @@ public static class Port41Round107FullScreenViewportTests
             "E107 pan limits remain ordered.");
 
         float targetX = (layout.HorizontalLimits.x + layout.HorizontalLimits.y) * 0.5f;
-        float introStart = BoardViewportController.ClampIntroPanStartX(targetX, 1.25f, layout);
+        float introStart = BoardViewportController.ClampIntroPanStartX(targetX, 1.25f, artwork, layout.WorldWidth);
         Require(introStart >= layout.HorizontalLimits.x - .001f && introStart <= layout.HorizontalLimits.y + .001f,
             $"E107 {size.x}x{size.y} opening camera sweep starts inside the safe pan range.");
     }
