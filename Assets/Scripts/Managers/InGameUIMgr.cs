@@ -383,12 +383,25 @@ public class InGameUIMgr : MonoBehaviour
 		}
 		InGameHudControls.Pin(SeedBank, transform, topLeft, new Vector2(8, -bankInset), bankScale);
 		InGameHudControls.Pin(authoredHud.ConveyorBelt, transform, topLeft, new Vector2(8, -bankInset), bankScale);
-		InGameHudControls.Pin(BackToMenu, transform, topRight, new Vector2(-12, -10));
-		InGameHudControls.Pin(IngameMenu, transform, topRight, new Vector2(-12, -10));
-		if (IngameMenu != null && IngameMenu.transform is RectTransform menuRect
+		bool mobileLandscape = Application.isMobilePlatform && IOSDisplayAdapter.UsesStretch
+			&& IOSDisplayAdapter.ViewportSize.x > IOSDisplayAdapter.ViewportSize.y;
+		float cornerInset = mobileLandscape ? 64f : 12f;
+		float cornerWidth = mobileLandscape ? Mathf.Max(124f, minTouchPx / canvasScale) : 125f;
+		float cornerHeight = mobileLandscape ? Mathf.Max(96f, minTouchPx / canvasScale) : 52f;
+		Vector2 cornerOffset = new Vector2(-cornerInset, -Mathf.Max(48f, cornerHeight * 0.52f));
+		InGameHudControls.Pin(BackToMenu, transform, topRight, cornerOffset);
+		InGameHudControls.Pin(IngameMenu, transform, topRight, cornerOffset);
+		if (mobileLandscape)
+		{
+			EnsureMobileHudButton(BackToMenu, cornerWidth, cornerHeight);
+			EnsureMobileHudButton(IngameMenu, cornerWidth, cornerHeight);
+		}
+		else if (IngameMenu != null && IngameMenu.transform is RectTransform menuRect
 			&& (menuRect.sizeDelta.x < 10f || menuRect.sizeDelta.y < 10f))
 			menuRect.sizeDelta = new Vector2(125f, 52f);
-		InGameHudControls.Pin(SlowTrigger, transform, topRight, new Vector2(-150, -10));
+		float slowOffset = mobileLandscape ? cornerInset + cornerWidth + 20f : 150f;
+		InGameHudControls.Pin(SlowTrigger, transform, topRight, new Vector2(-slowOffset, cornerOffset.y));
+		if (mobileLandscape) EnsureMobileHudButton(SlowTrigger, cornerWidth, cornerHeight);
 
 		// Pack active 4.1 battle tools (铲子 / 手套 / 锤子 / 小推车) cleanly beside SeedBank / ConveyorBelt.
 		float toolStartX = toolOffset + bankWidth * bankScale;
@@ -448,6 +461,16 @@ public class InGameUIMgr : MonoBehaviour
 		}
 	}
 
+	private static void EnsureMobileHudButton(GameObject control, float width, float height)
+	{
+		if (control == null || !(control.transform is RectTransform rect)) return;
+		rect.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, Mathf.Max(rect.rect.width, width));
+		rect.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, Mathf.Max(rect.rect.height, height));
+		var graphic = control.GetComponent<Graphic>();
+		if (graphic == null) graphic = control.GetComponentInChildren<Graphic>(true);
+		UISafeAreaAdapter.EnsureTouchTarget(graphic);
+	}
+
 	private static void StyleStoneHudButton(GameObject control)
 	{
 		if (control == null) return;
@@ -457,8 +480,10 @@ public class InGameUIMgr : MonoBehaviour
 			label.fontStyle = FontStyles.Bold;
 			label.enableWordWrapping = false;
 			label.enableAutoSizing = true;
-			label.fontSizeMax = Mathf.Max(18f, label.fontSize);
-			label.fontSizeMin = 12f;
+			bool mobileLandscape = Application.isMobilePlatform && IOSDisplayAdapter.UsesStretch
+				&& IOSDisplayAdapter.ViewportSize.x > IOSDisplayAdapter.ViewportSize.y;
+			label.fontSizeMax = Mathf.Max(mobileLandscape ? 24f : 18f, label.fontSize);
+			label.fontSizeMin = mobileLandscape ? 16f : 12f;
 		}
 	}
 
