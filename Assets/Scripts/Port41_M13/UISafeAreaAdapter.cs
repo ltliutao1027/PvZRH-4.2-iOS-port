@@ -275,6 +275,14 @@ public sealed class UISafeAreaAdapter : MonoBehaviour, ICanvasRaycastFilter
     {
         if (Mathf.Abs(parentRect.width - 1920f) < 2f && Mathf.Abs(parentRect.height - 1080f) < 2f && fit >= 0.999f)
             return;
+
+        // Extend the actual title artwork instead of painting unrelated flat colors
+        // into the wide-screen margins. These are the same sprites used by MainMenu.
+        var background = layout.Find("Background");
+        var skySource = background != null ? background.GetComponent<Image>() : null;
+        var beachSource = background != null ? background.Find("beach")?.GetComponent<Image>() : null;
+        if (skySource == null || skySource.sprite == null) return;
+
         float invScaleX = Mathf.Abs(layout.localScale.x) > 0.001f ? 1f / Mathf.Abs(layout.localScale.x) : 1f;
         float invScaleY = Mathf.Abs(layout.localScale.y) > 0.001f ? 1f / Mathf.Abs(layout.localScale.y) : 1f;
         float w = Mathf.Max(parentRect.width * invScaleX * 1.1f, 2200f);
@@ -285,26 +293,35 @@ public sealed class UISafeAreaAdapter : MonoBehaviour, ICanvasRaycastFilter
             bleed = EvolutionCardPanel.MakeRect("TitleEdgeBleed", layout);
             bleed.anchorMin = bleed.anchorMax = new Vector2(0.5f, 0.5f);
             bleed.pivot = new Vector2(0.5f, 0.5f);
-
-            var sky = EvolutionCardPanel.MakeRect("SkyBleed", bleed);
-            sky.anchorMin = new Vector2(0f, 0.45f);
-            sky.anchorMax = new Vector2(1f, 1f);
-            sky.offsetMin = sky.offsetMax = Vector2.zero;
-            var skyImg = sky.gameObject.AddComponent<Image>();
-            skyImg.color = new Color32(128, 204, 246, 255);
-            skyImg.raycastTarget = false;
-
-            var sand = EvolutionCardPanel.MakeRect("BeachBleed", bleed);
-            sand.anchorMin = new Vector2(0f, 0f);
-            sand.anchorMax = new Vector2(1f, 0.45f);
-            sand.offsetMin = sand.offsetMax = Vector2.zero;
-            var sandImg = sand.gameObject.AddComponent<Image>();
-            sandImg.color = new Color32(215, 180, 118, 255);
-            sandImg.raycastTarget = false;
         }
+
+        ConfigureTitleBleedImage(bleed, "SkyBleed", new Vector2(0f, 0.45f), Vector2.one, skySource);
+        ConfigureTitleBleedImage(bleed, "BeachBleed", Vector2.zero, new Vector2(1f, 0.45f),
+            beachSource != null && beachSource.sprite != null ? beachSource : skySource);
         bleed.SetAsFirstSibling();
         bleed.anchoredPosition = Vector2.zero;
         bleed.sizeDelta = new Vector2(w, h);
+    }
+
+    private static void ConfigureTitleBleedImage(RectTransform parent, string name,
+        Vector2 anchorMin, Vector2 anchorMax, Image source)
+    {
+        if (parent == null || source == null || source.sprite == null) return;
+        var rect = parent.Find(name) as RectTransform;
+        if (rect == null) rect = EvolutionCardPanel.MakeRect(name, parent);
+        rect.anchorMin = anchorMin;
+        rect.anchorMax = anchorMax;
+        rect.offsetMin = rect.offsetMax = Vector2.zero;
+
+        var image = rect.GetComponent<Image>();
+        if (image == null) image = rect.gameObject.AddComponent<Image>();
+        image.sprite = source.sprite;
+        image.color = source.color;
+        image.material = source.material;
+        image.type = Image.Type.Simple;
+        image.preserveAspect = false;
+        image.raycastTarget = false;
+        image.maskable = false;
     }
 
     private void FitLegacyHudBack(RectTransform parent, Vector2 safeMax)

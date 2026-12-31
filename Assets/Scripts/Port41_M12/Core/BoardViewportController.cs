@@ -30,6 +30,7 @@ public sealed class BoardViewportController : MonoBehaviour
     private Board board;
     private bool horizontalPan;
     private Rect presentationBounds;
+    private Rect cameraCoverageBounds;
     private bool previousProjection;
     private float previousSize;
     private Vector3 previousPosition;
@@ -89,7 +90,11 @@ public sealed class BoardViewportController : MonoBehaviour
         var camera = Camera.main;
         if (camera != null && camera.TryGetComponent<BoardViewportController>(out var controller)
             && controller.IsTrackingLayout && controller.board == owner)
+        {
+            controller.presentationBounds = IncludeSceneArtwork(owner);
+            controller.cameraCoverageBounds = IncludeCameraCoverageArtwork(owner);
             controller.ApplyLayout(true);
+        }
     }
 
     public static BoardViewportController Attach(Board owner, Camera camera, bool horizontalPan)
@@ -102,6 +107,7 @@ public sealed class BoardViewportController : MonoBehaviour
         controller.view = camera;
         controller.horizontalPan = horizontalPan;
         controller.presentationBounds = IncludeSceneArtwork(owner);
+        controller.cameraCoverageBounds = IncludeCameraCoverageArtwork(owner);
         controller.previousProjection = camera.orthographic;
         controller.previousSize = camera.orthographicSize;
         controller.previousPosition = camera.transform.position;
@@ -129,6 +135,21 @@ public sealed class BoardViewportController : MonoBehaviour
                 if (label.TryGetComponent<Renderer>(out var renderer))
                     area = Include(area, renderer.bounds);
             }
+        }
+        return area;
+    }
+
+    private static Rect IncludeCameraCoverageArtwork(Board owner)
+    {
+        Rect area = IncludeSceneArtwork(owner);
+        // The board grid is not necessarily the full background sprite extent.
+        // Use the actual map renderers to bound the intro sweep and wide-map pan.
+        foreach (var renderer in owner.GetComponentsInChildren<Renderer>(true))
+        {
+            if (renderer == null || !renderer.enabled || !renderer.gameObject.activeInHierarchy
+                || renderer is ParticleSystemRenderer || renderer is TrailRenderer || renderer is LineRenderer)
+                continue;
+            area = Include(area, renderer.bounds);
         }
         return area;
     }
@@ -174,8 +195,13 @@ public sealed class BoardViewportController : MonoBehaviour
         float xOffset = ((safe.center.x - pixelBounds.xMin) / width - 0.5f) * worldWidth;
         float yOffset = ((safe.center.y - pixelBounds.yMin) / height - 0.5f) * worldHeight;
         float centerX = boardBounds.center.x - xOffset;
-        float halfVisibleWidth = worldWidth * safe.width / (2f * width);
-        float travel = horizontalPan ? Mathf.Max(0f, boardBounds.width * 0.5f - halfVisibleWidth) : 0f;
+        // The camera renders the entire pixelRect, not only the safe-area rectangle.
+        // Using safe.width here permits the pan limits to expose black strips beyond
+        // the artwork at the physical screen edges on notched iPhones.
+        float halfViewportWidth = worldWidth * 0.5f;
+        float travel = horizontalPan
+            ? Mathf.Max(0f, boardBounds.width * 0.5f - halfViewportWidth - Mathf.Abs(xOffset))
+            : 0f;
         return new Layout(halfHeight, boardBounds.center.y - yOffset,
             new Vector2(centerX - travel, centerX + travel), worldWidth);
     }
@@ -186,6 +212,32 @@ public sealed class BoardViewportController : MonoBehaviour
         if (!dragging || layout.HorizontalLimits.x == layout.HorizontalLimits.y) return bounded;
         // A small, bounded overscroll while dragging is returned to the limit on release.
         return bounded + Mathf.Clamp((x - bounded) * 0.22f, -0.55f, 0.55f);
+    }
+
+    public static Layout WithPanBounds(Layout layout, Rect artworkBounds)
+    {
+        float halfViewportWidth = layout.WorldWidth * 0.5f;
+        float minimum = artworkBounds.xMin + halfViewportWidth;
+        float maximum = artworkBounds.xMax - halfViewportWidth;
+        if (minimum > maximum) minimum = maximum = artworkBounds.center.x;
+        return new Layout(layout.HalfHeight, layout.CenterY, new Vector2(minimum, maximum), layout.WorldWidth);
+    }
+
+    public static float ClampIntroPanStartX(float targetX, float offset, Rect artworkBounds, float worldWidth)
+    {
+        float halfViewportWidth = Mathf.Max(0f, worldWidth) * 0.5f;
+        float minimum = artworkBounds.xMin + halfViewportWidth;
+        float maximum = artworkBounds.xMax - halfViewportWidth;
+        if (minimum > maximum) return targetX;
+        return Mathf.Clamp(targetX - Mathf.Abs(offset), minimum, maximum);
+    }
+
+    public static float GetIntroPanStartX(Camera camera, float targetX, float offset)
+    {
+        if (camera != null && camera.TryGetComponent<BoardViewportController>(out var controller)
+            && controller.IsTrackingLayout && controller.layoutValid)
+            return ClampIntroPanStartX(targetX, offset, controller.cameraCoverageBounds, controller.currentLayout.WorldWidth);
+        return targetX - Mathf.Abs(offset);
     }
 
     public bool TryScreenToCell(Vector2 screen, out int column, out int row)
@@ -255,6 +307,8 @@ public sealed class BoardViewportController : MonoBehaviour
             ? ComputeLayout(bounds, pixels, safe, horizontalPan, SpecialBoardMinimumHalfHeight)
             : ComputeFullScreenLayout(bounds, pixels, IOSDisplayAdapter.SafeArea,
                 horizontalPan, board.SceneLayout.Type);
+        if (horizontalPan && !rhythmStage)
+            nextLayout = WithPanBounds(nextLayout, cameraCoverageBounds);
         if (captureCount > 0 && (lastPixelRect != pixels || lastSafeArea != safeArea || lastLetterbox != letterbox
             || currentLayout.WorldWidth != nextLayout.WorldWidth
             || currentLayout.HorizontalLimits != nextLayout.HorizontalLimits))
@@ -404,6 +458,8 @@ public sealed class BoardViewportController : MonoBehaviour
         }
         view = null;
         board = null;
+        presentationBounds = default;
+        cameraCoverageBounds = default;
         layoutValid = false;
         EndCapture();
     }
