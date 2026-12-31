@@ -138,7 +138,7 @@ public class SeedLibrary : MonoBehaviour
 
         var bottom = panel.parent as RectTransform;
         if (bottom != null)
-            bottom.anchoredPosition = new Vector2(bottom.anchoredPosition.x, -879f);
+            bottom.anchoredPosition = new Vector2(bottom.anchoredPosition.x, -864f);
 
         var gridRoot = transform as RectTransform;
         if (gridRoot != null)
@@ -180,11 +180,11 @@ public class SeedLibrary : MonoBehaviour
         }
 
         // Two aligned columns in the dedicated right-hand area.
-        Place("ShowCardLayout", 960f, 260f, 150f, 190f);
-        Place("CustomCards", 1140f, 340f, 150f, 40f);
-        Place("ShowLawn", 1140f, 180f);
-        Place("LookZombieInfo", 1140f, 100f);
-        Place("LookTravelBuff", 960f, 20f);
+        Place("ShowCardLayout", 985f, 210f, 150f, 190f);
+        Place("CustomCards", 1165f, 290f, 150f, 40f);
+        Place("ShowLawn", 1165f, 130f);
+        Place("LookZombieInfo", 1165f, 50f);
+        Place("LookTravelBuff", 985f, 10f);
 
         var categoryGrid = panel.Find("ShowCardLayout")?.GetComponent<GridLayoutGroup>();
         if (categoryGrid != null)
@@ -209,12 +209,12 @@ public class SeedLibrary : MonoBehaviour
         if (lastPage != null)
         {
             lastPage.transform.SetParent(panel, false);
-            Place("LastPage", 960f, 100f);
+            Place("LastPage", 985f, 50f);
         }
         if (nextPage != null)
         {
             nextPage.transform.SetParent(panel, false);
-            Place("NextPage", 1140f, 260f);
+            Place("NextPage", 1165f, 210f);
         }
     }
 
