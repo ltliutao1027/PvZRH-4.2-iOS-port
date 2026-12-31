@@ -4,7 +4,7 @@ using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 /// <summary>
-/// Presents the authored widescreen game inside the display's safe area.
+/// Presents the authored 16:9 game frame across the device's full display.
 /// </summary>
 public class IOSDisplayAdapter : MonoBehaviour
 {
