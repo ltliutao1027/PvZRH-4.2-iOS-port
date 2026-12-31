@@ -134,7 +134,7 @@ public static class Port41Round107FullScreenViewportTests
         float inset = InGameUIMgr.GetSeedLibraryLeftInset(true, size, dpi, canvasScale);
         float required = UISafeAreaAdapter.TouchTargetPixels(dpi) / canvasScale;
         Require(inset >= required - .001f,
-            "E107 iPhone SeedLibrary keeps its first column outside the left-edge gesture strip.");
+            "E107 iPhone SeedLibrary keeps a 44pt touch-safe inset before its first column.");
         Require(Mathf.Abs(InGameUIMgr.GetSeedLibraryLeftInset(false, size, dpi, canvasScale) - 12f) < .001f
             && Mathf.Abs(InGameUIMgr.GetSeedLibraryLeftInset(true, new Vector2Int(size.y, size.x), dpi, canvasScale) - 12f) < .001f,
             "E107 desktop and portrait layouts retain their authored bottom inset.");
