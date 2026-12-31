@@ -110,6 +110,11 @@ public static class Port41Round107FullScreenViewportTests
         var safe = new Rect(size.x * .055f, size.y * .025f, size.x * .90f, size.y * .95f);
         var artwork = new Rect(-18f, -2.5f, 36f, 5f);
         var board = new Rect(-8f, -2.5f, 16f, 5f);
+        var rawLayout = BoardViewportController.ComputeFullScreenLayout(artwork, pixels, safe, true, SceneType.Day);
+        float rawHalfWidth = rawLayout.WorldWidth * 0.5f;
+        Require(rawLayout.HorizontalLimits.x - rawHalfWidth >= artwork.xMin - .001f
+            && rawLayout.HorizontalLimits.y + rawHalfWidth <= artwork.xMax + .001f,
+            $"E107 {size.x}x{size.y} raw pan limits account for the full physical viewport, not just safe-area width.");
         var layout = BoardViewportController.WithPanBounds(
             BoardViewportController.ComputeFullScreenLayout(board, pixels, safe, true, SceneType.Day), artwork);
         float halfViewportWidth = layout.WorldWidth * 0.5f;
