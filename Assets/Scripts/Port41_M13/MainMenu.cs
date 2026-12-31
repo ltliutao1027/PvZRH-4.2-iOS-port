@@ -79,6 +79,7 @@ public class MainMenu : BaseMenu
     protected override void Awake()
     {
         base.Awake();
+        FitMobileTitleUtilityButtons();
         GameAPP.TravelMenu = IsTravelTitle;
         if (toNewPvz == null) return;
         toNewPvz.clickEvent ??= new UnityEvent();
@@ -89,6 +90,29 @@ public class MainMenu : BaseMenu
     {
         GameAPP.TravelMenu = IsTravelTitle;
         GetComponent<UISafeAreaAdapter>()?.InvalidateLayout();
+    }
+
+
+    private void FitMobileTitleUtilityButtons()
+    {
+        if (!Application.isMobilePlatform || !IOSDisplayAdapter.UsesStretch
+            || IOSDisplayAdapter.ViewportSize.x <= IOSDisplayAdapter.ViewportSize.y)
+            return;
+
+        // These two authored controls already share the same 125x52 footprint.
+        // Align them vertically in the lower-right corner without changing size.
+        var update = transform.Find("UpdateInfoButton") as RectTransform;
+        var settings = transform.Find("Grave/Options/OptionButton") as RectTransform
+            ?? transform.Find("OptionButton") as RectTransform;
+        if (update != null)
+        {
+            var p = update.anchoredPosition;
+            update.anchoredPosition = new Vector2(355f, -155f);
+        }
+        if (settings != null)
+        {
+            settings.anchoredPosition = new Vector2(355f, -210f);
+        }
     }
 
     private void AnimOver()
