@@ -404,7 +404,7 @@ public class InGameUIMgr : MonoBehaviour
 			menuRect.sizeDelta = new Vector2(125f, 52f);
 		float slowOffset = mobileLandscape ? cornerInset + cornerWidth + 20f : 150f;
 		InGameHudControls.Pin(SlowTrigger, transform, topRight, new Vector2(-slowOffset, cornerOffset.y));
-		if (mobileLandscape) EnsureMobileHudButton(SlowTrigger, cornerWidth, cornerHeight);
+		if (mobileLandscape) SetMobileHudButtonSize(SlowTrigger, cornerWidth, cornerHeight);
 
 		// Pack active 4.1 battle tools (铲子 / 手套 / 锤子 / 小推车) cleanly beside SeedBank / ConveyorBelt.
 		float toolStartX = toolOffset + bankWidth * bankScale;
@@ -468,15 +468,7 @@ public class InGameUIMgr : MonoBehaviour
 	{
 		if (rect == null || !Application.isMobilePlatform || !IOSDisplayAdapter.UsesStretch
 			|| IOSDisplayAdapter.ViewportSize.x <= IOSDisplayAdapter.ViewportSize.y) return;
-		rect.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, Mathf.Max(rect.rect.width, 112f));
-		rect.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, Mathf.Max(rect.rect.height, 112f));
-		Vector2 anchor = (rect.anchorMin + rect.anchorMax) * 0.5f;
-		Vector2 position = rect.anchoredPosition;
-		if (anchor.x <= 0.08f) position.x += 20f;
-		else if (anchor.x >= 0.92f) position.x -= 20f;
-		if (anchor.y <= 0.08f) position.y += 16f;
-		else if (anchor.y >= 0.92f) position.y -= 16f;
-		rect.anchoredPosition = position;
+		// Keep the authored visual footprint; only expand the independent hit area.
 		var graphic = rect.GetComponent<Graphic>();
 		if (graphic == null) graphic = rect.GetComponentInChildren<Graphic>(true);
 		UISafeAreaAdapter.EnsureTouchTarget(graphic);
