@@ -118,26 +118,8 @@ public class UIBtn : MonoBehaviour
         Vector2Int viewport = IOSDisplayAdapter.ViewportSize;
         if (viewport.x <= viewport.y) return;
 
-        Vector2 anchor = (rectTransform.anchorMin + rectTransform.anchorMax) * 0.5f;
-        bool left = anchor.x <= 0.08f;
-        bool right = anchor.x >= 0.92f;
-        bool bottom = anchor.y <= 0.08f;
-        bool top = anchor.y >= 0.92f;
-        // These are navigation controls even when their authored anchors are centered.
-        // Keep the size adaptation, and only apply an inward offset when edge-anchored.
-
-        rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal,
-            Mathf.Max(rectTransform.rect.width, 128f));
-        rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical,
-            Mathf.Max(rectTransform.rect.height, 112f));
-
-        Vector2 position = rectTransform.anchoredPosition;
-        if (left) position.x += 24f;
-        if (right) position.x -= 24f;
-        if (bottom) position.y += 18f;
-        if (top) position.y -= 18f;
-        rectTransform.anchoredPosition = position;
-
+        // Preserve the authored visual footprint and position. Only enlarge the
+        // independent hit target so navigation remains easy to tap on phones.
         UISafeAreaAdapter.EnsureTouchTarget(image != null ? image : GetComponent<Graphic>());
     }
     private void OnMouseDown()
