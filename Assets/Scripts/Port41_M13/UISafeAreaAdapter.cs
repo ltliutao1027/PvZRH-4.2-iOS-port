@@ -119,7 +119,7 @@ public sealed class UISafeAreaAdapter : MonoBehaviour, ICanvasRaycastFilter
                 && Time.unscaledTime >= nextMobileControlScan)
             {
                 nextMobileControlScan = Time.unscaledTime + 1f;
-                FitMobileVisualTargets();
+                RefreshHitTargets();
             }
             return;
         }
@@ -157,7 +157,7 @@ public sealed class UISafeAreaAdapter : MonoBehaviour, ICanvasRaycastFilter
             EnsureTouchTarget(graphic);
         }
 
-        FitMobileVisualTargets();
+        // Preserve authored visuals; EnsureTouchTarget above expands hit areas only.
         nextMobileControlScan = Time.unscaledTime + 1f;
     }
 
