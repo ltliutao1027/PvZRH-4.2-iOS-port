@@ -149,6 +149,25 @@ public class SeedLibrary : MonoBehaviour
                 -10f - (panelHeight - 513f) * 0.5f);
         }
 
+        // Keep the title and the three original left-panel actions in place;
+        // center-anchored children would otherwise drift when the panel widens.
+        PlaceLeft("Title", 167f, 44f, 100f, 100f);
+        PlaceLeft("ReselectCard", 150f, -210f, 111f, 26f);
+        PlaceLeft("LookAlmanac", -150f, -210f, 111f, 26f);
+        PlaceLeft("StartGameButton", 0f, -210f, 156f, 42f);
+
+        void PlaceLeft(string path, float oldX, float oldY, float width, float height)
+        {
+            var target = panel.Find(path) as RectTransform;
+            if (target == null) return;
+            target.anchorMin = new Vector2(0.5f, 0.5f);
+            target.anchorMax = new Vector2(0.5f, 0.5f);
+            target.sizeDelta = new Vector2(width, height);
+            target.anchoredPosition = new Vector2(
+                oldX - (panelWidth - oldPanelWidth) * 0.5f,
+                oldY - (panelHeight - 513f) * 0.5f);
+        }
+
         void Place(string path, float centerX, float centerY, float width = 150f, float height = 40f)
         {
             var target = panel.Find(path) as RectTransform;
@@ -161,7 +180,7 @@ public class SeedLibrary : MonoBehaviour
         }
 
         // Two aligned columns in the dedicated right-hand area.
-        Place("ShowCardLayout", 960f, 260f, 150f, 174f);
+        Place("ShowCardLayout", 960f, 260f, 150f, 190f);
         Place("CustomCards", 1140f, 340f, 150f, 40f);
         Place("ShowLawn", 1140f, 180f);
         Place("LookZombieInfo", 1140f, 100f);
