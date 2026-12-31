@@ -101,7 +101,43 @@ public class UIBtn : MonoBehaviour
         rectTransform = GetComponent<RectTransform>();
         image = GetComponent<Image>();
         if (image != null) originSprite = image.sprite;
-        if (rectTransform != null) originPosition = rectTransform.anchoredPosition;
+        if (rectTransform != null)
+        {
+            originPosition = rectTransform.anchoredPosition;
+            FitMobileNavigationControl();
+        }
+    }
+
+    // Page navigation and return controls are authored at desktop pixel sizes.
+    // Enlarge only these edge controls on a phone; leave dense card grids untouched.
+    private void FitMobileNavigationControl()
+    {
+        if (!(this is BackToIndex) && !(this is PageBtn)) return;
+        if (!Application.isMobilePlatform || !IOSDisplayAdapter.UsesStretch) return;
+
+        Vector2Int viewport = IOSDisplayAdapter.ViewportSize;
+        if (viewport.x <= viewport.y) return;
+
+        Vector2 anchor = (rectTransform.anchorMin + rectTransform.anchorMax) * 0.5f;
+        bool left = anchor.x <= 0.08f;
+        bool right = anchor.x >= 0.92f;
+        bool bottom = anchor.y <= 0.08f;
+        bool top = anchor.y >= 0.92f;
+        if (!left && !right && !bottom && !top) return;
+
+        rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal,
+            Mathf.Max(rectTransform.rect.width, 128f));
+        rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical,
+            Mathf.Max(rectTransform.rect.height, 96f));
+
+        Vector2 position = rectTransform.anchoredPosition;
+        if (left) position.x += 24f;
+        if (right) position.x -= 24f;
+        if (bottom) position.y += 18f;
+        if (top) position.y -= 18f;
+        rectTransform.anchoredPosition = position;
+
+        UISafeAreaAdapter.EnsureTouchTarget(image != null ? image : GetComponent<Graphic>());
     }
     private void OnMouseDown()
     {
