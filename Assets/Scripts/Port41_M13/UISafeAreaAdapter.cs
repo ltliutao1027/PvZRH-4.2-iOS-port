@@ -10,6 +10,7 @@ public sealed class UISafeAreaAdapter : MonoBehaviour, ICanvasRaycastFilter
 {
     private RectTransform layout;
     private RectTransform referenceParent;
+    private bool hasAuthoredLayoutSnapshot;
     private Vector2 originalMin;
     private Vector2 originalMax;
     private Vector2 originalPosition;
@@ -187,11 +188,24 @@ public sealed class UISafeAreaAdapter : MonoBehaviour, ICanvasRaycastFilter
             // Give both prefab previews and mounted IZ gameplay the same safe-area root.
             if (izHud != null) InGameHudControls.Stretch(layout);
             else PrepareAuthoredArt();
+
+            if (!hasAuthoredLayoutSnapshot)
+            {
+                originalMin = layout.anchorMin;
+                originalMax = layout.anchorMax;
+                originalPosition = layout.anchoredPosition;
+                originalScale = layout.localScale;
+                hasAuthoredLayoutSnapshot = true;
+            }
+            else
+            {
+                // A menu can be reparented when returning from a sub-page (notably
+                // Zen Garden). Never treat its already-fitted transform as a new
+                // authored baseline, or each return compounds the previous scale.
+                RestoreAuthoredLayout(layout, originalMin, originalMax, originalPosition, originalScale);
+            }
+
             referenceParent = parent;
-            originalMin = layout.anchorMin;
-            originalMax = layout.anchorMax;
-            originalPosition = layout.anchoredPosition;
-            originalScale = layout.localScale;
             hasLayout = false;
         }
 
@@ -609,6 +623,16 @@ public sealed class UISafeAreaAdapter : MonoBehaviour, ICanvasRaycastFilter
             if (node == layout) break;
         }
         return true;
+    }
+
+    internal static void RestoreAuthoredLayout(RectTransform target, Vector2 anchorMin, Vector2 anchorMax,
+        Vector2 anchoredPosition, Vector3 localScale)
+    {
+        if (target == null) return;
+        target.anchorMin = anchorMin;
+        target.anchorMax = anchorMax;
+        target.anchoredPosition = anchoredPosition;
+        target.localScale = localScale;
     }
 
     public static Vector2 RemapAnchor(Vector2 anchor, Vector2 min, Vector2 max) =>
