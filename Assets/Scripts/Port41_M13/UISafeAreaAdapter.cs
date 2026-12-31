@@ -165,7 +165,16 @@ public sealed class UISafeAreaAdapter : MonoBehaviour, ICanvasRaycastFilter
         InvalidateLayout();
     }
 
-    private void Refresh() => ApplyViewport(IOSDisplayAdapter.SafeArea, IOSDisplayAdapter.ViewportSize.x, IOSDisplayAdapter.ViewportSize.y, true);
+    private void Refresh()
+    {
+        // In global-stretch mode the authored UI is already transformed by the
+        // shared ScreenSpaceCamera projection. Per-page safe-area fitting would
+        // apply a second, conflicting scale and recreate the tiny-menu/edge-fill
+        // regressions this mode is intended to remove. Keep hit-target refresh in
+        // LateUpdate, but leave the authored RectTransform hierarchy untouched.
+        if (IOSDisplayAdapter.UsesStretch) return;
+        ApplyViewport(IOSDisplayAdapter.SafeArea, IOSDisplayAdapter.ViewportSize.x, IOSDisplayAdapter.ViewportSize.y, true);
+    }
 
     // Synthetic viewport arguments let geometry be verified without changing Screen or a device.
     public bool ApplyViewport(Rect safeArea, int width, int height) => ApplyViewport(safeArea, width, height, false);
