@@ -237,20 +237,22 @@ public class InGameUI : BaseMenu
                     && IOSDisplayAdapter.ViewportSize.x > IOSDisplayAdapter.ViewportSize.y)
                 {
                     const float categoryWidth = 124f;
-                    const float categoryHeight = 48f;
+                    const float categoryHeight = 36f;
                     var grid = showCardLayout.GetComponent<GridLayoutGroup>();
-                    if (grid != null && grid.constraintCount > 0)
+                    if (grid != null)
                     {
+                        // The authored layout is a single vertical category column.
+                        // Make that explicit; constraintCount is ignored in Flexible mode.
+                        grid.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
+                        grid.constraintCount = 1;
                         grid.cellSize = new Vector2(categoryWidth, categoryHeight);
                         var containerRect = showCardLayout as RectTransform;
                         if (containerRect != null)
                         {
-                            int rows = Mathf.CeilToInt(grid.transform.childCount / (float)grid.constraintCount);
-                            float width = grid.constraintCount * categoryWidth
-                                + Mathf.Max(0, grid.constraintCount - 1) * grid.spacing.x;
+                            int rows = grid.transform.childCount;
                             float height = rows * categoryHeight
                                 + Mathf.Max(0, rows - 1) * grid.spacing.y;
-                            containerRect.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, width);
+                            containerRect.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, categoryWidth);
                             containerRect.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, height);
                         }
                     }
