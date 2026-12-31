@@ -71,6 +71,7 @@ public static class Port41Round4PlayRunner
 	public static void RunRound29() => Start(29);
 	public static void RunRound30() => Start(30);
 	public static void RunRound31() => Start(31);
+	public static void RunZenGardenReturn() => Start(32);
 	public static void RunRound96() => Start(96);
 	public static void RunRound97() => Start(97);
 	public static void RunRound98() => Start(98);
@@ -132,6 +133,7 @@ public static class Port41Round4PlayRunner
 				Port41Round2PrefabTests.ProtectFontCachesDuringBatchValidation();
 				routine = round switch
 				{
+					32 => Port41Round29MenuTests.RunZenGardenReturnLive(),
 					106 => Port41Round106AllModesParityTests.RunLive(),
 					105 => Port41Round105GlobalUxTests.RunLive(),
 					104 => Port41Round104BlindSpotTests.RunLive(),
