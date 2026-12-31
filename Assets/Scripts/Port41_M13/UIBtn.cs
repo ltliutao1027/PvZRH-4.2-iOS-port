@@ -128,7 +128,7 @@ public class UIBtn : MonoBehaviour
         rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal,
             Mathf.Max(rectTransform.rect.width, 128f));
         rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical,
-            Mathf.Max(rectTransform.rect.height, 96f));
+            Mathf.Max(rectTransform.rect.height, 112f));
 
         Vector2 position = rectTransform.anchoredPosition;
         if (left) position.x += 24f;
