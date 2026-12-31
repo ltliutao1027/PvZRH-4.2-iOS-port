@@ -195,6 +195,8 @@ public sealed class UISafeAreaAdapter : MonoBehaviour, ICanvasRaycastFilter
             FitMobileVisualTarget(control, control.GetComponent<Graphic>(), false);
         foreach (var control in GetComponentsInChildren<TravelMenuBtn>(true))
             FitMobileVisualTarget(control, control.GetComponent<Graphic>(), false);
+        foreach (var control in GetComponentsInChildren<EveBtn>(true))
+            FitMobileVisualTarget(control, control.GetComponent<Graphic>(), false);
     }
 
     private static void FitMobileVisualTarget(Component control, Graphic graphic, bool navigation)
