@@ -204,7 +204,10 @@ public sealed class UISafeAreaAdapter : MonoBehaviour, ICanvasRaycastFilter
 
         // Card grids and layout-driven rows have their own packing rules. Growing
         // one child independently would overlap its neighbours or steal their taps.
-        if (control.GetComponentInParent<CardUI>(true) != null
+        if (control is CustomButton_enterGame || control is GodShootingLevelButton
+            || control is StarAdvantureLevelButton || control is ExploreMakeSceneButton
+            || control is ExploreMakeZombieButton
+            || control.GetComponentInParent<CardUI>(true) != null
             || control.GetComponentInParent<IZECard>(true) != null
             || control.GetComponentInParent<GridLayoutGroup>(true) != null
             || control.GetComponentInParent<LayoutGroup>(true) != null) return;
