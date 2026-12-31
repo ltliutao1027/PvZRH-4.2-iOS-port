@@ -10,7 +10,9 @@ jobs:
   zen-garden-return:
     name: Two real Zen Garden return cycles
     runs-on: macos-26-intel
-    timeout-minutes: 45
+    # First-run Library import can exceed 45 minutes. Allow it to finish once;
+    # later runs should restore the source-versioned cache.
+    timeout-minutes: 90
     steps:
       - name: Checkout repository (including Git LFS)
         uses: actions/checkout@v4
@@ -29,10 +31,13 @@ jobs:
           grep -q 'RunZenGardenReturn' Assets/Editor/Port41Round4PlayRunner.cs
 
       - name: Cache Unity project Library
+        id: unity-library-cache
         uses: actions/cache@v4
         with:
           path: Library
-          key: ${{ runner.os }}-Unity-Library-2022.3.62f1-${{ hashFiles('Packages/packages-lock.json') }}
+          # Include Unity version, package lock, and asset metadata so a
+          # successful import after source changes can create a new reusable key.
+          key: ${{ runner.os }}-Unity-Library-2022.3.62f1-${{ hashFiles('ProjectSettings/ProjectVersion.txt', 'Packages/packages-lock.json', 'Assets/**/*.meta') }}
           restore-keys: |
             ${{ runner.os }}-Unity-Library-2022.3.62f1-
 
@@ -64,6 +69,13 @@ jobs:
             -executeMethod Port41Round4PlayRunner.RunZenGardenReturn \
             -stackTraceLogType Full \
             -logFile "$RUNNER_TEMP/zen-garden-return-playmode.log"
+
+      - name: Save imported Unity Library cache before evidence upload
+        if: always() && steps.unity-library-cache.outputs.cache-hit != 'true' && !cancelled()
+        uses: actions/cache/save@v4
+        with:
+          path: Library
+          key: ${{ runner.os }}-Unity-Library-2022.3.62f1-${{ hashFiles('ProjectSettings/ProjectVersion.txt', 'Packages/packages-lock.json', 'Assets/**/*.meta') }}
 
       - name: Upload focused regression evidence
         if: always()
