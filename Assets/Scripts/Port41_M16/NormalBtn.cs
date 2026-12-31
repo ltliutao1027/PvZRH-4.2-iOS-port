@@ -56,7 +56,6 @@ public class NormalBtn : MonoBehaviour
     public ButtonSoundType buttonSoundType;
     private Sprite originSprite;
     private Vector3 originPosition;
-    private Vector3 originScale;
     private SpriteRenderer spriteRenderer;
     public UnityEvent clickEvent;
 
@@ -92,9 +91,5 @@ public class NormalBtn : MonoBehaviour
         spriteRenderer = GetComponent<SpriteRenderer>();
         if (spriteRenderer != null) originSprite = spriteRenderer.sprite;
         originPosition = transform.localPosition;
-        originScale = transform.localScale;
-        if (Application.isMobilePlatform && IOSDisplayAdapter.UsesStretch
-            && IOSDisplayAdapter.ViewportSize.x > IOSDisplayAdapter.ViewportSize.y)
-            transform.localScale = originScale * 1.2f;
     }
 }
