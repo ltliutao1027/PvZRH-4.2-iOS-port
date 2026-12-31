@@ -103,8 +103,8 @@ public class UIBtn : MonoBehaviour
         if (image != null) originSprite = image.sprite;
         if (rectTransform != null)
         {
-            originPosition = rectTransform.anchoredPosition;
             FitMobileNavigationControl();
+            originPosition = rectTransform.anchoredPosition;
         }
     }
 
