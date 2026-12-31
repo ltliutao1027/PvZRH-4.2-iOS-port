@@ -388,15 +388,16 @@ public class InGameUIMgr : MonoBehaviour
 		bool mobileLandscape = Application.isMobilePlatform && IOSDisplayAdapter.UsesStretch
 			&& IOSDisplayAdapter.ViewportSize.x > IOSDisplayAdapter.ViewportSize.y;
 		float cornerInset = mobileLandscape ? 64f : 12f;
-		float cornerWidth = mobileLandscape ? Mathf.Max(124f, minTouchPx / canvasScale) : 125f;
-		float cornerHeight = mobileLandscape ? Mathf.Max(112f, minTouchPx / canvasScale) : 52f;
+		// Keep authored HUD dimensions instead of forcing oversized 124x112 controls.
+		const float cornerWidth = 125f;
+		const float cornerHeight = 52f;
 		Vector2 cornerOffset = new Vector2(-cornerInset, -Mathf.Max(48f, cornerHeight * 0.52f));
 		InGameHudControls.Pin(BackToMenu, transform, topRight, cornerOffset);
 		InGameHudControls.Pin(IngameMenu, transform, topRight, cornerOffset);
 		if (mobileLandscape)
 		{
-			EnsureMobileHudButton(BackToMenu, cornerWidth, cornerHeight);
-			EnsureMobileHudButton(IngameMenu, cornerWidth, cornerHeight);
+			SetMobileHudButtonSize(BackToMenu, cornerWidth, cornerHeight);
+			SetMobileHudButtonSize(IngameMenu, cornerWidth, cornerHeight);
 		}
 		else if (IngameMenu != null && IngameMenu.transform is RectTransform menuRect
 			&& (menuRect.sizeDelta.x < 10f || menuRect.sizeDelta.y < 10f))
@@ -441,7 +442,7 @@ public class InGameUIMgr : MonoBehaviour
 		if (fruitNinja)
 			InGameHudControls.Pin(ZombieNum, transform, Vector2.zero, new Vector2(18, 50));
 		else
-			InGameHudControls.Pin(ZombieNum, transform, topRight, new Vector2(-14, -74));
+			InGameHudControls.Pin(ZombieNum, transform, topRight, new Vector2(-14, mobileLandscape ? -104f : -74f));
 		StyleStoneHudButton(SlowTrigger);
 		StyleStoneHudButton(BackToMenu);
 		StyleStoneHudButton(IngameMenu);
@@ -481,11 +482,11 @@ public class InGameUIMgr : MonoBehaviour
 		UISafeAreaAdapter.EnsureTouchTarget(graphic);
 	}
 
-	private static void EnsureMobileHudButton(GameObject control, float width, float height)
+	private static void SetMobileHudButtonSize(GameObject control, float width, float height)
 	{
 		if (control == null || !(control.transform is RectTransform rect)) return;
-		rect.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, Mathf.Max(rect.rect.width, width));
-		rect.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, Mathf.Max(rect.rect.height, height));
+		rect.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, width);
+		rect.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, height);
 		var graphic = control.GetComponent<Graphic>();
 		if (graphic == null) graphic = control.GetComponentInChildren<Graphic>(true);
 		UISafeAreaAdapter.EnsureTouchTarget(graphic);
