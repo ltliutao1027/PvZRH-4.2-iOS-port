@@ -1,0 +1,77 @@
+name: Zen Garden Return Scale Regression (Metal PlayMode)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  zen-garden-return:
+    name: Two real Zen Garden return cycles
+    runs-on: macos-26-intel
+    timeout-minutes: 45
+    steps:
+      - name: Checkout repository (including Git LFS)
+        uses: actions/checkout@v4
+        with:
+          lfs: true
+          fetch-depth: 1
+
+      - name: Verify Unity project and focused test entry point
+        shell: bash
+        run: |
+          test -f ProjectSettings/ProjectVersion.txt
+          grep -q '2022.3.62f1' ProjectSettings/ProjectVersion.txt
+          test -f Assets/Scenes/level0.unity
+          test -f Assets/Editor/Port41Round4PlayRunner.cs
+          test -f Assets/Editor/Port41Round29MenuTests.cs
+          grep -q 'RunZenGardenReturn' Assets/Editor/Port41Round4PlayRunner.cs
+
+      - name: Cache Unity project Library
+        uses: actions/cache@v4
+        with:
+          path: Library
+          key: ${{ runner.os }}-Unity-Library-2022.3.62f1-${{ hashFiles('Packages/packages-lock.json') }}
+          restore-keys: |
+            ${{ runner.os }}-Unity-Library-2022.3.62f1-
+
+      - name: Install Unity Editor with iOS Build Support
+        uses: RageAgainstThePixel/unity-setup@v3
+        id: unity-setup
+        with:
+          unity-version: 2022.3.62f1
+          build-targets: iOS
+          cache-installation: true
+          allow-security-alert: true
+
+      - name: Activate Unity Personal license
+        uses: RageAgainstThePixel/activate-unity-license@v3
+        with:
+          license: personal
+          username: ${{ secrets.UNITY_EMAIL }}
+          password: ${{ secrets.UNITY_PASSWORD }}
+
+      - name: Run focused Zen Garden return test on Metal
+        shell: bash
+        env:
+          PORT41_E32_CAPTURE_ROOT: ${{ runner.temp }}/zen-garden-return-captures
+        run: |
+          mkdir -p "$PORT41_E32_CAPTURE_ROOT"
+          "$UNITY_EDITOR_PATH" \
+            -batchmode \
+            -projectPath "$GITHUB_WORKSPACE" \
+            -executeMethod Port41Round4PlayRunner.RunZenGardenReturn \
+            -stackTraceLogType Full \
+            -logFile "$RUNNER_TEMP/zen-garden-return-playmode.log"
+
+      - name: Upload focused regression evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Zen-Garden-Return-Scale-Regression
+          path: |
+            ${{ runner.temp }}/zen-garden-return-playmode.log
+            ${{ runner.temp }}/zen-garden-return-captures/
+          if-no-files-found: warn
+          retention-days: 14
