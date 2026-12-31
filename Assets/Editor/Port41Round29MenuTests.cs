@@ -108,6 +108,20 @@ public static class Port41Round29MenuTests
         }
     }
 
+    public static IEnumerator RunZenGardenReturnLive()
+    {
+        string gallery = Environment.GetEnvironmentVariable("PORT41_E32_CAPTURE_ROOT")
+            ?? Path.GetFullPath(Path.Combine(Application.dataPath, "../../Codex_Runs/R32_Screenshots"));
+        return Port41Round22ModeTests.Flatten(RunGallery(32, gallery, RunZenGardenReturnCampaign, includeParityScreens: false));
+    }
+
+    private static IEnumerator RunZenGardenReturnCampaign(Camera camera, Port41Round20TouchInput input, Action<string> capture)
+    {
+        yield return Port41Round4PlayRunner.RunSuites(32,
+            ("Two Zen Garden push/pop cycles preserve the original MainMenu viewport transform",
+                Port41Round22ModeTests.Flatten(VerifyZenGardenReturn(camera, input, capture))));
+    }
+
     public static IEnumerator RunLive(Camera camera, Port41Round20TouchInput input, Action<string> capture)
     {
         yield return Port41Round4PlayRunner.RunSuites(29,
@@ -273,6 +287,9 @@ public static class Port41Round29MenuTests
         yield return ReturnToTitle();
         var main = Object.FindObjectOfType<MainMenu>();
         yield return WaitFor(() => TitleIsIdle(main), "E32 title settles before the Zen Garden round-trip");
+        Canvas.ForceUpdateCanvases();
+        yield return null;
+        yield return null;
 
         var titleRect = main.GetComponent<RectTransform>();
         Require(titleRect != null && titleRect.parent is RectTransform,
