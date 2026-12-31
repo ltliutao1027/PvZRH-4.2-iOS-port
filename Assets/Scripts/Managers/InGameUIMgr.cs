@@ -315,8 +315,8 @@ public class InGameUIMgr : MonoBehaviour
 	public static float GetSeedLibraryLeftInset(bool isMobile, Vector2Int viewportSize, float dpi, float canvasScale)
 	{
 		if (!isMobile || viewportSize.x <= viewportSize.y) return 12f;
-		float edgeGestureInset = UISafeAreaAdapter.TouchTargetPixels(dpi) / Mathf.Max(0.01f, canvasScale);
-		return Mathf.Max(12f, edgeGestureInset);
+		float touchSafeInset = UISafeAreaAdapter.TouchTargetPixels(dpi) / Mathf.Max(0.01f, canvasScale);
+		return Mathf.Max(12f, touchSafeInset);
 	}
 
 	private void FitAuthoredHud()
