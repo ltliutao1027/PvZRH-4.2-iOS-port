@@ -180,12 +180,27 @@ public sealed class UISafeAreaAdapter : MonoBehaviour, ICanvasRaycastFilter
             FitMobileVisualTarget(control, control.HitGraphic, false);
         foreach (var control in GetComponentsInChildren<Button>(true))
             FitMobileVisualTarget(control, control.targetGraphic, false);
+
+        // Several older menus still use MonoBehaviour + OnMouse callbacks rather
+        // than one of the four shared button classes above.
+        foreach (var control in GetComponentsInChildren<MainMenu_Btn>(true))
+            FitMobileVisualTarget(control, control.GetComponent<Graphic>(), false);
+        foreach (var control in GetComponentsInChildren<StartGameBtn>(true))
+            FitMobileVisualTarget(control, control.GetComponent<Graphic>(), false);
+        foreach (var control in GetComponentsInChildren<InGameBtn>(true))
+            FitMobileVisualTarget(control, control.GetComponent<Graphic>(), false);
+        foreach (var control in GetComponentsInChildren<PauseMenu_Btn>(true))
+            FitMobileVisualTarget(control, control.GetComponent<Graphic>(), false);
+        foreach (var control in GetComponentsInChildren<LoseMenuBtn>(true))
+            FitMobileVisualTarget(control, control.GetComponent<Graphic>(), false);
+        foreach (var control in GetComponentsInChildren<TravelMenuBtn>(true))
+            FitMobileVisualTarget(control, control.GetComponent<Graphic>(), false);
     }
 
     private static void FitMobileVisualTarget(Component control, Graphic graphic, bool navigation)
     {
-        if (control == null || graphic == null || !(control is Behaviour behaviour)
-            || !behaviour.enabled || !graphic.raycastTarget) return;
+        if (control == null || !(control is Behaviour behaviour) || !behaviour.enabled
+            || (graphic != null && !graphic.raycastTarget)) return;
 
         // Card grids and layout-driven rows have their own packing rules. Growing
         // one child independently would overlap its neighbours or steal their taps.
@@ -204,7 +219,12 @@ public sealed class UISafeAreaAdapter : MonoBehaviour, ICanvasRaycastFilter
             Mathf.Max(rect.rect.width, minWidth));
         rect.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical,
             Mathf.Max(rect.rect.height, minHeight));
-        EnsureTouchTarget(graphic);
+        if (control.TryGetComponent<BoxCollider2D>(out var collider))
+        {
+            collider.size = new Vector2(Mathf.Max(collider.size.x, minWidth),
+                Mathf.Max(collider.size.y, minHeight));
+        }
+        if (graphic != null) EnsureTouchTarget(graphic);
     }
 
     private void OnTransformParentChanged()
