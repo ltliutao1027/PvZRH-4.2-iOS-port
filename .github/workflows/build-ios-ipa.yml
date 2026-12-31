@@ -16,14 +16,13 @@ jobs:
     runs-on: ubuntu-22.04
     timeout-minutes: 360
     steps:
-      - name: Check Unity license secrets
+      - name: Check Unity license credentials
         env:
-          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
           UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
         run: |
-          if [ -z "$UNITY_LICENSE" ] || [ -z "$UNITY_EMAIL" ] || [ -z "$UNITY_PASSWORD" ]; then
-            echo "::error::Missing Unity license secrets. Add UNITY_LICENSE, UNITY_EMAIL and UNITY_PASSWORD in Settings > Secrets and variables > Actions."
+          if [ -z "$UNITY_EMAIL" ] || [ -z "$UNITY_PASSWORD" ]; then
+            echo "::error::Missing Unity Personal credentials. Add UNITY_EMAIL and UNITY_PASSWORD in Settings > Secrets and variables > Actions."
             exit 1
           fi
 
@@ -52,6 +51,7 @@ jobs:
           test -f Assets/Scenes/level0.unity
           test -f Assets/Scenes/level1.unity
           test -f Assets/Editor/IOSPortBuilder.cs
+          test -f Assets/Editor/IOSPortCIBuilder.cs
           MODEL="Assets/StreamingAssets/MaLiang/ViT_B32_Visual.mlmodelc/weights/weight.bin"
           test -f "$MODEL"
           MODEL_SIZE=$(stat -c%s "$MODEL")
@@ -61,6 +61,30 @@ jobs:
             exit 1
           fi
 
+      - name: Install Unity Editor with iOS Build Support
+        uses: RageAgainstThePixel/unity-setup@v3
+        id: unity-setup
+        with:
+          unity-version: 2022.3.62f1
+          build-targets: iOS
+          cache-installation: true
+          allow-security-alert: true
+
+      - name: Activate Unity Personal license
+        uses: RageAgainstThePixel/activate-unity-license@v3
+        with:
+          license: personal
+          username: ${{ secrets.UNITY_EMAIL }}
+          password: ${{ secrets.UNITY_PASSWORD }}
+
+      - name: Verify Unity editor and iOS module
+        shell: bash
+        run: |
+          test -x "$UNITY_EDITOR_PATH"
+          "$UNITY_EDITOR_PATH" -version
+          test -d "$(dirname "$UNITY_EDITOR_PATH")/Data/PlaybackEngines/iOSSupport"
+          echo "Unity Personal and iOS Build Support are ready."
+
       - name: Cache Unity Library
         uses: actions/cache@v4
         with:
@@ -69,18 +93,18 @@ jobs:
           restore-keys: |
             Unity-2022.3.62f1-iOS-
 
-      - name: Export Xcode project with Unity
-        uses: game-ci/unity-builder@v4
+      - name: Export Xcode project with native Unity Editor
+        shell: bash
         env:
-          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
-          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
-          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
-        with:
-          projectPath: .
-          unityVersion: 2022.3.62f1
-          targetPlatform: iOS
-          buildMethod: IOSPortCIBuilder.PerformIOSBuild
-          allowDirtyBuild: true
+          PORT41_IOS_BUNDLE_ID: com.lianolt.pvzrh
+          PORT41_IOS_TEAM_ID: ""
+        run: |
+          "$UNITY_EDITOR_PATH" \
+            -batchmode \
+            -nographics \
+            -projectPath "$GITHUB_WORKSPACE" \
+            -executeMethod IOSPortCIBuilder.PerformIOSBuild \
+            -logFile "$RUNNER_TEMP/unity-ios-export.log"
 
       - name: Verify Xcode project export
         run: |
@@ -95,6 +119,14 @@ jobs:
           path: XcodeExport/
           if-no-files-found: error
           retention-days: 7
+
+      - name: Show Unity log on failure
+        if: failure()
+        shell: bash
+        run: |
+          if [ -f "$RUNNER_TEMP/unity-ios-export.log" ]; then
+            tail -n 240 "$RUNNER_TEMP/unity-ios-export.log"
+          fi
 
   xcode-ipa:
     name: Compile and package unsigned IPA
@@ -140,6 +172,7 @@ jobs:
           ditto "$APP_PATH" "Payload/$(basename "$APP_PATH")"
           /usr/bin/zip -qry PvZRH-4.2-iOS-unsigned.ipa Payload
           test -s PvZRH-4.2-iOS-unsigned.ipa
+          unzip -tq PvZRH-4.2-iOS-unsigned.ipa
           ls -lh PvZRH-4.2-iOS-unsigned.ipa
 
       - name: Upload IPA
