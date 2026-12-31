@@ -178,8 +178,10 @@ public class InGameUI : BaseMenu
                 tmp.text = name ?? string.Empty;
                 tmp.enableWordWrapping = false;
                 tmp.enableAutoSizing = true;
-                tmp.fontSizeMin = 12f;
-                tmp.fontSizeMax = 20f;
+                bool mobileLandscape = Application.isMobilePlatform && IOSDisplayAdapter.UsesStretch
+                    && IOSDisplayAdapter.ViewportSize.x > IOSDisplayAdapter.ViewportSize.y;
+                tmp.fontSizeMin = mobileLandscape ? 16f : 12f;
+                tmp.fontSizeMax = mobileLandscape ? 24f : 20f;
                 tmp.raycastTarget = false;
             }
             InGameHudControls.UseRootGraphic(btn.gameObject);
@@ -193,6 +195,15 @@ public class InGameUI : BaseMenu
     {
         if (GameAPP.theGameStatus == 0) BackToMainMenu();
     }
+    private static Vector2 MobileDynamicButtonSize(Vector2 authoredSize)
+    {
+        bool mobileLandscape = Application.isMobilePlatform && IOSDisplayAdapter.UsesStretch
+            && IOSDisplayAdapter.ViewportSize.x > IOSDisplayAdapter.ViewportSize.y;
+        return mobileLandscape
+            ? new Vector2(Mathf.Max(authoredSize.x, 148f), Mathf.Max(authoredSize.y, 64f))
+            : authoredSize;
+    }
+
     public UIButton GetButtonSelectGroup(string buttonName, string textName)
     {
         if (selectCardGroupLayout == null) return null;
@@ -205,7 +216,8 @@ public class InGameUI : BaseMenu
             if (btn.transform is RectTransform rt)
             {
                 rt.anchoredPosition3D = Vector3.zero;
-                rt.sizeDelta = new Vector2(111f, 26f);
+                rt.sizeDelta = MobileDynamicButtonSize(rt.sizeDelta);
+                UISafeAreaAdapter.EnsureTouchTarget(btn.HitGraphic);
             }
         }
         return btn;
@@ -222,7 +234,8 @@ public class InGameUI : BaseMenu
             if (btn.transform is RectTransform rt)
             {
                 rt.anchoredPosition3D = Vector3.zero;
-                rt.sizeDelta = new Vector2(111f, 26f);
+                rt.sizeDelta = MobileDynamicButtonSize(rt.sizeDelta);
+                UISafeAreaAdapter.EnsureTouchTarget(btn.HitGraphic);
             }
         }
         return btn;
