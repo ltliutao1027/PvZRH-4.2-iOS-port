@@ -625,7 +625,7 @@ public sealed class UISafeAreaAdapter : MonoBehaviour, ICanvasRaycastFilter
         return true;
     }
 
-    internal static void RestoreAuthoredLayout(RectTransform target, Vector2 anchorMin, Vector2 anchorMax,
+    public static void RestoreAuthoredLayout(RectTransform target, Vector2 anchorMin, Vector2 anchorMax,
         Vector2 anchoredPosition, Vector3 localScale)
     {
         if (target == null) return;
