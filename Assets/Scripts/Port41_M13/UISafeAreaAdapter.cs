@@ -201,8 +201,9 @@ public sealed class UISafeAreaAdapter : MonoBehaviour, ICanvasRaycastFilter
 
     private static void FitMobileVisualTarget(Component control, Graphic graphic, bool navigation)
     {
-        if (control == null || !(control is Behaviour behaviour) || !behaviour.enabled
-            || (graphic != null && !graphic.raycastTarget)) return;
+        if (control == null || !(control is Behaviour behaviour) || !behaviour.enabled) return;
+        bool hasCollider = control.GetComponent<Collider2D>() != null;
+        if (graphic != null && !graphic.raycastTarget && !hasCollider) return;
 
         // Card grids and layout-driven rows have their own packing rules. Growing
         // one child independently would overlap its neighbours or steal their taps.
@@ -229,7 +230,7 @@ public sealed class UISafeAreaAdapter : MonoBehaviour, ICanvasRaycastFilter
             collider.size = new Vector2(Mathf.Max(collider.size.x, minWidth),
                 Mathf.Max(collider.size.y, minHeight));
         }
-        if (graphic != null) EnsureTouchTarget(graphic);
+        if (graphic != null && graphic.raycastTarget) EnsureTouchTarget(graphic);
     }
 
     private void OnTransformParentChanged()
