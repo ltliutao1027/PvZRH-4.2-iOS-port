@@ -187,7 +187,7 @@ public partial class InitBoard : MonoBehaviour
             if (IOSDisplayAdapter.UsesLetterbox && cam.orthographic && BoardViewportController.UsesStandardBattleFrame(board))
                 cam.orthographicSize = IOSDisplayAdapter.BattleOrthoSize;
             cam.transform.position = BoardViewportController.TryGetBattleCameraPosition(cam, out var frame)
-                ? new Vector3(frame.x - 1.25f, frame.y, -200f)
+                ? new Vector3(BoardViewportController.GetIntroPanStartX(cam, frame.x, 1.25f), frame.y, -200f)
                 : new Vector3(0f, 0f, -200f);
         }
         if (InGameUI.Instance?.Bottom != null && InGameUI.Instance.Bottom.TryGetComponent<RectTransform>(out var rt))
