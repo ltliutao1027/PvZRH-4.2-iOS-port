@@ -115,6 +115,88 @@ public class SeedLibrary : MonoBehaviour
             EnsureTowerCards();
             ShowCards(TowerCardGroup);
         }
+
+        ApplyMobileLandscapeSelectionLayout();
+    }
+
+    private void ApplyMobileLandscapeSelectionLayout()
+    {
+        if (!Application.isMobilePlatform || !IOSDisplayAdapter.UsesStretch
+            || IOSDisplayAdapter.ViewportSize.x <= IOSDisplayAdapter.ViewportSize.y)
+            return;
+
+        // The SeedLibrary image is the visible card-selection frame. Widen that
+        // frame while keeping the 9-column card grid anchored at its left edge.
+        var panel = transform.parent as RectTransform;
+        if (panel == null) return;
+
+        const float oldPanelWidth = 465f;
+        const float panelWidth = 810f;
+        const float panelHeight = 530f;
+        panel.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, panelWidth);
+        panel.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, panelHeight);
+
+        var bottom = panel.parent as RectTransform;
+        if (bottom != null)
+            bottom.anchoredPosition = new Vector2(bottom.anchoredPosition.x, -879f);
+
+        var gridRoot = transform as RectTransform;
+        if (gridRoot != null)
+        {
+            // Preserve the card grid's existing left/top placement as its parent grows.
+            gridRoot.anchoredPosition = new Vector2(
+                -190f - (panelWidth - oldPanelWidth) * 0.5f,
+                -10f - (panelHeight - 513f) * 0.5f);
+        }
+
+        void Place(string path, float centerX, float centerY, float width = 150f, float height = 40f)
+        {
+            var target = panel.Find(path) as RectTransform;
+            if (target == null) return;
+            target.anchorMin = new Vector2(0.5f, 0.5f);
+            target.anchorMax = new Vector2(0.5f, 0.5f);
+            target.sizeDelta = new Vector2(width, height);
+            target.anchoredPosition = new Vector2(centerX - panelWidth * 0.5f,
+                centerY - panelHeight * 0.5f);
+        }
+
+        // Two aligned columns in the dedicated right-hand area.
+        Place("ShowCardLayout", 960f, 260f, 150f, 174f);
+        Place("CustomCards", 1140f, 340f, 150f, 40f);
+        Place("ShowLawn", 1140f, 180f);
+        Place("LookZombieInfo", 1140f, 100f);
+        Place("LookTravelBuff", 960f, 20f);
+
+        var categoryGrid = panel.Find("ShowCardLayout")?.GetComponent<GridLayoutGroup>();
+        if (categoryGrid != null)
+        {
+            categoryGrid.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
+            categoryGrid.constraintCount = 1;
+            categoryGrid.cellSize = new Vector2(150f, 40f);
+            categoryGrid.spacing = new Vector2(0f, 10f);
+        }
+
+        var savedGroups = panel.Find("CustomCards")?.GetComponent<GridLayoutGroup>();
+        if (savedGroups != null)
+        {
+            savedGroups.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
+            savedGroups.constraintCount = 1;
+            savedGroups.cellSize = new Vector2(150f, 40f);
+            savedGroups.spacing = new Vector2(0f, 8f);
+        }
+
+        // Page navigation is moved out of the narrow card-grid carrier so it
+        // can align with the right-hand controls without moving the card grid.
+        if (lastPage != null)
+        {
+            lastPage.transform.SetParent(panel, false);
+            Place("LastPage", 960f, 100f);
+        }
+        if (nextPage != null)
+        {
+            nextPage.transform.SetParent(panel, false);
+            Place("NextPage", 1140f, 260f);
+        }
     }
 
     private void OnDestroy()
