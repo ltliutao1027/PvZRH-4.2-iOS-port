@@ -118,8 +118,8 @@ public sealed class UISafeAreaAdapter : MonoBehaviour, ICanvasRaycastFilter
             if (Application.isMobilePlatform && IOSDisplayAdapter.UsesStretch
                 && Time.unscaledTime >= nextMobileControlScan)
             {
-                nextMobileControlScan = Time.unscaledTime + 0.75f;
-                RefreshHitTargets();
+                nextMobileControlScan = Time.unscaledTime + 1f;
+                FitMobileVisualTargets();
             }
             return;
         }
@@ -158,7 +158,7 @@ public sealed class UISafeAreaAdapter : MonoBehaviour, ICanvasRaycastFilter
         }
 
         FitMobileVisualTargets();
-        nextMobileControlScan = Time.unscaledTime + 0.75f;
+        nextMobileControlScan = Time.unscaledTime + 1f;
     }
 
     // Apply one shared visual-size policy to standalone menu controls. The
