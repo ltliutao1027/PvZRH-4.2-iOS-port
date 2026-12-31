@@ -112,6 +112,7 @@ public static class Port41Round29MenuTests
     {
         yield return Port41Round4PlayRunner.RunSuites(29,
             ("Authored title, Notice and modal navigation", Port41Round22ModeTests.Flatten(VerifyMenus(camera, input, capture))),
+            ("Zen Garden return preserves the original title viewport transform", Port41Round22ModeTests.Flatten(VerifyZenGardenReturn(camera, input, capture))),
             ("Option confirmation and 32500 toast", Port41Round22ModeTests.Flatten(VerifyOptions(camera, input, capture))),
             ("MaLiang intro and real brush touch feedback", Port41Round22ModeTests.Flatten(VerifyMaLiang(camera, input, capture))));
     }
@@ -265,6 +266,60 @@ public static class Port41Round29MenuTests
             if (main != null) main.OnBackEnter();
         }
         Debug.Log("[E32 TITLE NOTICE LIVE PASS] Original title variants, Notice confirm and destroy fallback, plus five touch-driven menu transitions.");
+    }
+
+    private static IEnumerator VerifyZenGardenReturn(Camera camera, Port41Round20TouchInput input, Action<string> capture)
+    {
+        yield return ReturnToTitle();
+        var main = Object.FindObjectOfType<MainMenu>();
+        yield return WaitFor(() => TitleIsIdle(main), "E32 title settles before the Zen Garden round-trip");
+
+        var titleRect = main.GetComponent<RectTransform>();
+        Require(titleRect != null && titleRect.parent is RectTransform,
+            "E32 MainMenu exposes its authored RectTransform under a stable UI parent.");
+        Transform originalParent = titleRect.parent;
+        Vector3 authoredViewportScale = titleRect.localScale;
+        Vector2 authoredPosition = titleRect.anchoredPosition;
+        Vector2 authoredMin = titleRect.anchorMin;
+        Vector2 authoredMax = titleRect.anchorMax;
+        capture("r32-zen-garden-title-before");
+
+        for (int cycle = 1; cycle <= 2; cycle++)
+        {
+            main.EnterGarden();
+            yield return WaitFor(() =>
+            {
+                var gardenObject = GameObject.Find("GardenUI");
+                return gardenObject != null && gardenObject.activeInHierarchy
+                    && gardenObject.GetComponent<BaseMenu>() != null;
+            }, $"E32 Zen Garden opens on round-trip {cycle}");
+
+            var garden = GameObject.Find("GardenUI").GetComponent<BaseMenu>();
+            Require(!main.gameObject.activeInHierarchy && titleRect.parent == originalParent,
+                $"E32 Zen Garden round-trip {cycle} hides, but does not reparent, the original MainMenu.");
+            capture($"r32-zen-garden-open-{cycle}");
+
+            garden.PopMenu();
+            yield return WaitFor(() => main != null && main.gameObject.activeInHierarchy
+                && UIModalInput.CanReceive(main),
+                $"E32 returning from Zen Garden restores the same MainMenu on round-trip {cycle}");
+            Canvas.ForceUpdateCanvases();
+            yield return null;
+            yield return null;
+
+            Require(titleRect.parent == originalParent
+                && Vector3.Distance(titleRect.localScale, authoredViewportScale) < 0.001f
+                && Vector2.Distance(titleRect.anchoredPosition, authoredPosition) < 0.05f
+                && Vector2.Distance(titleRect.anchorMin, authoredMin) < 0.0001f
+                && Vector2.Distance(titleRect.anchorMax, authoredMax) < 0.0001f,
+                $"E32 Zen Garden return {cycle} preserves the title viewport transform; " +
+                $"scale={titleRect.localScale} expected={authoredViewportScale}, " +
+                $"position={titleRect.anchoredPosition} expected={authoredPosition}, " +
+                $"parentChanged={titleRect.parent != originalParent}.");
+            capture($"r32-zen-garden-title-after-{cycle}");
+        }
+
+        Debug.Log("[E32 ZEN GARDEN RETURN PASS] Two real GardenUI push/pop cycles preserve the same MainMenu viewport transform.");
     }
 
     private static IEnumerator VerifyOptions(Camera camera, Port41Round20TouchInput input, Action<string> capture)
