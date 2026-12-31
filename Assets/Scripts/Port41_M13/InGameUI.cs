@@ -231,23 +231,29 @@ public class InGameUI : BaseMenu
             if (btn.transform is RectTransform rt)
             {
                 rt.anchoredPosition3D = Vector3.zero;
-                // Category tabs on the right side of the card-selection screen use
-                // one shared footprint so labels do not produce uneven button sizes.
+                // GridLayoutGroup owns the actual child dimensions, so configure the
+                // category grid itself instead of relying on per-button LayoutElements.
                 if (Application.isMobilePlatform && IOSDisplayAdapter.UsesStretch
                     && IOSDisplayAdapter.ViewportSize.x > IOSDisplayAdapter.ViewportSize.y)
                 {
                     const float categoryWidth = 124f;
                     const float categoryHeight = 48f;
-                    rt.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, categoryWidth);
-                    rt.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, categoryHeight);
-                    var layout = btn.GetComponent<LayoutElement>();
-                    if (layout == null) layout = btn.gameObject.AddComponent<LayoutElement>();
-                    layout.minWidth = categoryWidth;
-                    layout.minHeight = categoryHeight;
-                    layout.preferredWidth = categoryWidth;
-                    layout.preferredHeight = categoryHeight;
-                    layout.flexibleWidth = 0f;
-                    layout.flexibleHeight = 0f;
+                    var grid = showCardLayout.GetComponent<GridLayoutGroup>();
+                    if (grid != null && grid.constraintCount > 0)
+                    {
+                        grid.cellSize = new Vector2(categoryWidth, categoryHeight);
+                        var containerRect = showCardLayout as RectTransform;
+                        if (containerRect != null)
+                        {
+                            int rows = Mathf.CeilToInt(grid.transform.childCount / (float)grid.constraintCount);
+                            float width = grid.constraintCount * categoryWidth
+                                + Mathf.Max(0, grid.constraintCount - 1) * grid.spacing.x;
+                            float height = rows * categoryHeight
+                                + Mathf.Max(0, rows - 1) * grid.spacing.y;
+                            containerRect.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, width);
+                            containerRect.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, height);
+                        }
+                    }
                 }
                 UISafeAreaAdapter.EnsureTouchTarget(btn.HitGraphic);
             }
