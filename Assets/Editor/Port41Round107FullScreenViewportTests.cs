@@ -17,10 +17,11 @@ public static class Port41Round107FullScreenViewportTests
         VerifySafeInsetCoverage(new Vector2Int(2796, 1290), "iPhone 15 Pro Max safe insets");
         VerifySafeInsetCoverage(new Vector2Int(2868, 1320), "iPhone 16/17/18 Pro Max safe insets");
         VerifySafeInsetCoverage(new Vector2Int(2048, 1536), "iPad safe insets");
-        VerifyPanCoverage(new Vector2Int(2048, 1536), new Rect(0, 0, 2048, 1536));
-        VerifyPanCoverage(new Vector2Int(2532, 1170), new Rect(0, 0, 2532, 1170));
-        VerifyPanCoverage(new Vector2Int(2796, 1290), new Rect(0, 0, 2796, 1290));
-        VerifyPanCoverage(new Vector2Int(2868, 1320), new Rect(0, 0, 2868, 1320));
+        VerifyPanCoverage(new Vector2Int(2048, 1536));
+        VerifyPanCoverage(new Vector2Int(2532, 1170));
+        VerifyPanCoverage(new Vector2Int(2796, 1290));
+        VerifyPanCoverage(new Vector2Int(2868, 1320));
+        VerifySeedLibraryLeftInset();
         VerifyAutoChessPresentation(new Vector2Int(2048, 1536), "iPad AutoChess 4:3");
         VerifyAutoChessPresentation(new Vector2Int(2532, 1170), "iPhone AutoChess");
         VerifyAutoChessPresentation(new Vector2Int(2796, 1290), "iPhone 15 Pro Max AutoChess");
@@ -101,20 +102,39 @@ public static class Port41Round107FullScreenViewportTests
         }
     }
 
-    private static void VerifyPanCoverage(Vector2Int size, Rect safe)
+    private static void VerifyPanCoverage(Vector2Int size)
     {
         var pixels = new Rect(0, 0, size.x, size.y);
-        
-        var board = new Rect(-8f, -2.5f, 16f, 5f);
-        var effectiveSafe = safe;
-        effectiveSafe.height *= .9f;
-        var layout = BoardViewportController.ComputeFullScreenLayout(board, pixels, safe, true, SceneType.Day);
-        float halfWidth = layout.WorldWidth * effectiveSafe.width / (2f * pixels.width);
-        float leftAtMinimum = layout.HorizontalLimits.x - halfWidth;
-        float rightAtMaximum = layout.HorizontalLimits.y + halfWidth;
-        Require(leftAtMinimum <= board.xMin + .001f && rightAtMaximum >= board.xMax - .001f,
-            $"E107 {size.x}x{size.y} pan limits can expose both horizontal board edges.");
+        // A wide map gives the camera a real pan range. The safe area is deliberately
+        // asymmetric to model a landscape device with a side cutout.
+        var safe = new Rect(size.x * .055f, size.y * .025f, size.x * .90f, size.y * .95f);
+        var artwork = new Rect(-18f, -2.5f, 36f, 5f);
+        var layout = BoardViewportController.ComputeFullScreenLayout(artwork, pixels, safe, true, SceneType.Day);
+        float halfViewportWidth = layout.WorldWidth * 0.5f;
+        float leftAtMinimum = layout.HorizontalLimits.x - halfViewportWidth;
+        float rightAtMaximum = layout.HorizontalLimits.y + halfViewportWidth;
+        Require(leftAtMinimum >= artwork.xMin - .001f && rightAtMaximum <= artwork.xMax + .001f,
+            $"E107 {size.x}x{size.y} pan limits keep the entire physical camera viewport inside the artwork.");
         Require(layout.HorizontalLimits.y >= layout.HorizontalLimits.x,
             "E107 pan limits remain ordered.");
+
+        float targetX = (layout.HorizontalLimits.x + layout.HorizontalLimits.y) * 0.5f;
+        float introStart = BoardViewportController.ClampIntroPanStartX(targetX, 1.25f, layout);
+        Require(introStart >= layout.HorizontalLimits.x - .001f && introStart <= layout.HorizontalLimits.y + .001f,
+            $"E107 {size.x}x{size.y} opening camera sweep starts inside the safe pan range.");
+    }
+
+    private static void VerifySeedLibraryLeftInset()
+    {
+        var size = new Vector2Int(2796, 1290);
+        const float dpi = 458f;
+        const float canvasScale = 1.25f;
+        float inset = InGameUIMgr.GetSeedLibraryLeftInset(true, size, dpi, canvasScale);
+        float required = UISafeAreaAdapter.TouchTargetPixels(dpi) / canvasScale;
+        Require(inset >= required - .001f,
+            "E107 iPhone SeedLibrary keeps its first column outside the left-edge gesture strip.");
+        Require(Mathf.Abs(InGameUIMgr.GetSeedLibraryLeftInset(false, size, dpi, canvasScale) - 12f) < .001f
+            && Mathf.Abs(InGameUIMgr.GetSeedLibraryLeftInset(true, new Vector2Int(size.y, size.x), dpi, canvasScale) - 12f) < .001f,
+            "E107 desktop and portrait layouts retain their authored bottom inset.");
     }
 }
