@@ -123,7 +123,8 @@ public class UIBtn : MonoBehaviour
         bool right = anchor.x >= 0.92f;
         bool bottom = anchor.y <= 0.08f;
         bool top = anchor.y >= 0.92f;
-        if (!left && !right && !bottom && !top) return;
+        // These are navigation controls even when their authored anchors are centered.
+        // Keep the size adaptation, and only apply an inward offset when edge-anchored.
 
         rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal,
             Mathf.Max(rectTransform.rect.width, 128f));
