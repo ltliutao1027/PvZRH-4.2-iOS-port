@@ -56,7 +56,7 @@ public partial class InitBoard : MonoBehaviour
 			return;
 		}
 		camera.transform.position = hasBattleFrame
-			? new Vector3(frame.x - 1.25f, frame.y, -200f)
+			? new Vector3(BoardViewportController.GetIntroPanStartX(camera, frame.x, 1.25f), frame.y, -200f)
 			: new Vector3(-1f, 0f, -200f);
 		Invoke("StartMoveRight", 1f);
 	}
