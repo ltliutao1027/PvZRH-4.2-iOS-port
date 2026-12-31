@@ -180,6 +180,8 @@ public class InGameUIMgr : MonoBehaviour
 					library.Find("LookTravelBuff") as RectTransform,
 					lastPage as RectTransform,
 					nextPage as RectTransform);
+				EnsureMobileFooterNavigationButton(lastPage as RectTransform);
+				EnsureMobileFooterNavigationButton(nextPage as RectTransform);
 			}
 		}
 		InGameHudControls.BindButton(authoredHud.StartBattle, authoredHud.OnStartBattleButtonClick);
@@ -459,6 +461,17 @@ public class InGameUIMgr : MonoBehaviour
 		{
 			InGameHudControls.Pin(authoredHud.Inputs, transform, new Vector2(1f, 0f), new Vector2(-78f, 78f), 2.1f);
 		}
+	}
+
+	private static void EnsureMobileFooterNavigationButton(RectTransform rect)
+	{
+		if (rect == null || !Application.isMobilePlatform || !IOSDisplayAdapter.UsesStretch
+			|| IOSDisplayAdapter.ViewportSize.x <= IOSDisplayAdapter.ViewportSize.y) return;
+		rect.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, Mathf.Max(rect.rect.width, 112f));
+		rect.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, Mathf.Max(rect.rect.height, 88f));
+		var graphic = rect.GetComponent<Graphic>();
+		if (graphic == null) graphic = rect.GetComponentInChildren<Graphic>(true);
+		UISafeAreaAdapter.EnsureTouchTarget(graphic);
 	}
 
 	private static void EnsureMobileHudButton(GameObject control, float width, float height)
