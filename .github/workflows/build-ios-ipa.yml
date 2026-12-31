@@ -52,6 +52,9 @@ jobs:
           test -f Assets/Scenes/level1.unity
           test -f Assets/Editor/IOSPortBuilder.cs
           test -f Assets/Editor/IOSPortCIBuilder.cs
+          test -f Assets/AppIcon1024.png
+          test -f Assets/Font/fzcq.ttf
+          test -f "Assets/TextMesh Pro/Resources/TMP Settings.asset"
           MODEL="Assets/StreamingAssets/MaLiang/ViT_B32_Visual.mlmodelc/weights/weight.bin"
           test -f "$MODEL"
           MODEL_SIZE=$(stat -c%s "$MODEL")
@@ -110,7 +113,20 @@ jobs:
         run: |
           test -d XcodeExport
           test -f XcodeExport/Unity-iPhone.xcodeproj/project.pbxproj
-          echo "Xcode project exported successfully."
+          PLIST="XcodeExport/Info.plist"
+          test -f "$PLIST"
+          python3 - <<'PY'
+          import plistlib
+          with open("XcodeExport/Info.plist", "rb") as f:
+              info = plistlib.load(f)
+          manifest = info.get("UIApplicationSceneManifest", {})
+          configurations = manifest.get("UISceneConfigurations", {})
+          scenes = configurations.get("UIWindowSceneSessionRoleApplication", [])
+          delegates = [scene.get("UISceneDelegateClassName", "") for scene in scenes]
+          if not any("IOSSceneLifecycleDelegate" in name for name in delegates):
+              raise SystemExit("iOS scene lifecycle delegate is missing from exported Info.plist")
+          PY
+          echo "Xcode project and iOS scene lifecycle delegate verified."
 
       - name: Upload Xcode project
         uses: actions/upload-artifact@v4
@@ -131,8 +147,8 @@ jobs:
   xcode-ipa:
     name: Compile and package unsigned IPA
     needs: unity-export
-    runs-on: macos-14
-    timeout-minutes: 180
+    runs-on: macos-26-intel
+    timeout-minutes: 240
     steps:
       - name: Download Xcode project
         uses: actions/download-artifact@v4
@@ -140,8 +156,10 @@ jobs:
           name: PvZRH-4.2-Xcode-Project
           path: XcodeExport
 
-      - name: Select Xcode
+      - name: Verify Xcode project and toolchain
         run: |
+          test -f XcodeExport/Unity-iPhone.xcodeproj/project.pbxproj
+          du -sh XcodeExport
           xcodebuild -version
           xcodebuild -list -project XcodeExport/Unity-iPhone.xcodeproj
 
@@ -173,6 +191,10 @@ jobs:
           /usr/bin/zip -qry PvZRH-4.2-iOS-unsigned.ipa Payload
           test -s PvZRH-4.2-iOS-unsigned.ipa
           unzip -tq PvZRH-4.2-iOS-unsigned.ipa
+          IPA_INFO=$(unzip -Z1 PvZRH-4.2-iOS-unsigned.ipa | grep -m1 -E '^Payload/[^/]+[.]app/Info[.]plist$' || true)
+          test -n "$IPA_INFO"
+          unzip -p PvZRH-4.2-iOS-unsigned.ipa "$IPA_INFO" > "$RUNNER_TEMP/IPA-Info.plist"
+          plutil -lint "$RUNNER_TEMP/IPA-Info.plist"
           ls -lh PvZRH-4.2-iOS-unsigned.ipa
 
       - name: Upload IPA
