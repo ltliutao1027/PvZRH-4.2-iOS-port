@@ -200,7 +200,7 @@ public class InGameUI : BaseMenu
         bool mobileLandscape = Application.isMobilePlatform && IOSDisplayAdapter.UsesStretch
             && IOSDisplayAdapter.ViewportSize.x > IOSDisplayAdapter.ViewportSize.y;
         return mobileLandscape
-            ? new Vector2(Mathf.Max(authoredSize.x, 148f), Mathf.Max(authoredSize.y, 64f))
+            ? new Vector2(Mathf.Max(authoredSize.x, 148f), Mathf.Max(authoredSize.y, 72f))
             : authoredSize;
     }
 
