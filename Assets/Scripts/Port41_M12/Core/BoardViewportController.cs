@@ -174,8 +174,13 @@ public sealed class BoardViewportController : MonoBehaviour
         float xOffset = ((safe.center.x - pixelBounds.xMin) / width - 0.5f) * worldWidth;
         float yOffset = ((safe.center.y - pixelBounds.yMin) / height - 0.5f) * worldHeight;
         float centerX = boardBounds.center.x - xOffset;
-        float halfVisibleWidth = worldWidth * safe.width / (2f * width);
-        float travel = horizontalPan ? Mathf.Max(0f, boardBounds.width * 0.5f - halfVisibleWidth) : 0f;
+        // The camera renders the entire pixelRect, not only the safe-area rectangle.
+        // Using safe.width here permits the pan limits to expose black strips beyond
+        // the artwork at the physical screen edges on notched iPhones.
+        float halfViewportWidth = worldWidth * 0.5f;
+        float travel = horizontalPan
+            ? Mathf.Max(0f, boardBounds.width * 0.5f - halfViewportWidth - Mathf.Abs(xOffset))
+            : 0f;
         return new Layout(halfHeight, boardBounds.center.y - yOffset,
             new Vector2(centerX - travel, centerX + travel), worldWidth);
     }
@@ -186,6 +191,17 @@ public sealed class BoardViewportController : MonoBehaviour
         if (!dragging || layout.HorizontalLimits.x == layout.HorizontalLimits.y) return bounded;
         // A small, bounded overscroll while dragging is returned to the limit on release.
         return bounded + Mathf.Clamp((x - bounded) * 0.22f, -0.55f, 0.55f);
+    }
+
+    public static float ClampIntroPanStartX(float targetX, float offset, Layout layout) =>
+        ClampCenterX(targetX - Mathf.Abs(offset), layout, false);
+
+    public static float GetIntroPanStartX(Camera camera, float targetX, float offset)
+    {
+        if (camera != null && camera.TryGetComponent<BoardViewportController>(out var controller)
+            && controller.IsTrackingLayout && controller.layoutValid)
+            return ClampIntroPanStartX(targetX, offset, controller.currentLayout);
+        return targetX - Mathf.Abs(offset);
     }
 
     public bool TryScreenToCell(Vector2 screen, out int column, out int row)
