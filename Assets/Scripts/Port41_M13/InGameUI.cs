@@ -236,8 +236,8 @@ public class InGameUI : BaseMenu
                 if (Application.isMobilePlatform && IOSDisplayAdapter.UsesStretch
                     && IOSDisplayAdapter.ViewportSize.x > IOSDisplayAdapter.ViewportSize.y)
                 {
-                    const float categoryWidth = 124f;
-                    const float categoryHeight = 36f;
+                    const float categoryWidth = 150f;
+                    const float categoryHeight = 40f;
                     var grid = showCardLayout.GetComponent<GridLayoutGroup>();
                     if (grid != null)
                     {
