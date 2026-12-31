@@ -25,6 +25,7 @@ public sealed class UISafeAreaAdapter : MonoBehaviour, ICanvasRaycastFilter
     private bool hasLayout;
     private bool wasAnimatingEntrance;
     private bool hasHitGeometry;
+    private float nextMobileControlScan;
     private bool fitInteractiveGeometry = true;
     private RectTransform menuBackdrop;
     private float menuBackdropAspect;
@@ -109,7 +110,19 @@ public sealed class UISafeAreaAdapter : MonoBehaviour, ICanvasRaycastFilter
         if (canvas == null) return;
         float scale = canvas.rootCanvas.scaleFactor;
         if (hasHitGeometry && Mathf.Approximately(hitTestScale, scale)
-            && hitTestResolution == new Vector2(IOSDisplayAdapter.ViewportSize.x, IOSDisplayAdapter.ViewportSize.y)) return;
+            && hitTestResolution == new Vector2(IOSDisplayAdapter.ViewportSize.x, IOSDisplayAdapter.ViewportSize.y))
+        {
+            // Some pages create nested controls asynchronously; the root's
+            // OnTransformChildrenChanged cannot observe every descendant change.
+            // Rescan at a low cadence on mobile so late-created buttons are fitted.
+            if (Application.isMobilePlatform && IOSDisplayAdapter.UsesStretch
+                && Time.unscaledTime >= nextMobileControlScan)
+            {
+                nextMobileControlScan = Time.unscaledTime + 0.75f;
+                RefreshHitTargets();
+            }
+            return;
+        }
 
         hasHitGeometry = true;
         hitTestScale = scale;
@@ -145,6 +158,7 @@ public sealed class UISafeAreaAdapter : MonoBehaviour, ICanvasRaycastFilter
         }
 
         FitMobileVisualTargets();
+        nextMobileControlScan = Time.unscaledTime + 0.75f;
     }
 
     // Apply one shared visual-size policy to standalone menu controls. The
