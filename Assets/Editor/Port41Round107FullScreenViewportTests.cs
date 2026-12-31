@@ -22,6 +22,7 @@ public static class Port41Round107FullScreenViewportTests
         VerifyPanCoverage(new Vector2Int(2796, 1290));
         VerifyPanCoverage(new Vector2Int(2868, 1320));
         VerifySeedLibraryLeftInset();
+        VerifyAuthoredMenuLayoutRestore();
         VerifyAutoChessPresentation(new Vector2Int(2048, 1536), "iPad AutoChess 4:3");
         VerifyAutoChessPresentation(new Vector2Int(2532, 1170), "iPhone AutoChess");
         VerifyAutoChessPresentation(new Vector2Int(2796, 1290), "iPhone 15 Pro Max AutoChess");
@@ -129,6 +130,36 @@ public static class Port41Round107FullScreenViewportTests
         float introStart = BoardViewportController.ClampIntroPanStartX(targetX, 1.25f, artwork, layout.WorldWidth);
         Require(introStart >= layout.HorizontalLimits.x - .001f && introStart <= layout.HorizontalLimits.y + .001f,
             $"E107 {size.x}x{size.y} opening camera sweep starts inside the safe pan range.");
+    }
+
+    private static void VerifyAuthoredMenuLayoutRestore()
+    {
+        var go = new GameObject("E107 authored menu layout restore", typeof(RectTransform));
+        try
+        {
+            var rect = go.GetComponent<RectTransform>();
+            var authoredMin = new Vector2(0.5f, 0.5f);
+            var authoredMax = new Vector2(0.5f, 0.5f);
+            var authoredPosition = new Vector2(37f, -19f);
+            var authoredScale = new Vector3(0.82f, 0.82f, 1f);
+
+            rect.anchorMin = new Vector2(0.1f, 0.1f);
+            rect.anchorMax = new Vector2(0.9f, 0.9f);
+            rect.anchoredPosition = new Vector2(-120f, 64f);
+            rect.localScale = new Vector3(0.24f, 0.24f, 1f);
+
+            UISafeAreaAdapter.RestoreAuthoredLayout(
+                rect, authoredMin, authoredMax, authoredPosition, authoredScale);
+
+            Require(rect.anchorMin == authoredMin && rect.anchorMax == authoredMax
+                && rect.anchoredPosition == authoredPosition
+                && Vector3.Distance(rect.localScale, authoredScale) < 0.0001f,
+                "E107 returning to a reparented menu restores its original authored anchors, position and scale.");
+        }
+        finally
+        {
+            Object.DestroyImmediate(go);
+        }
     }
 
     private static void VerifySeedLibraryLeftInset()
