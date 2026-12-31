@@ -17,9 +17,6 @@ public class Close : MonoBehaviour
 		originPosition = base.transform.position;
 		r = GetComponent<SpriteRenderer>();
 		originSprite = r.sprite;
-		if (Application.isMobilePlatform && IOSDisplayAdapter.UsesStretch
-			&& IOSDisplayAdapter.ViewportSize.x > IOSDisplayAdapter.ViewportSize.y)
-			transform.localScale *= 1.2f;
 	}
 
 	private void OnMouseEnter()
