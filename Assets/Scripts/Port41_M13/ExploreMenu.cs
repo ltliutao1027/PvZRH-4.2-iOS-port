@@ -101,21 +101,20 @@ public class ExploreMenu : BaseMenu
         if (sampleWindow != null) sampleWindow.gameObject.SetActive(false);
         transform.Find("Levels/SampleLevel")?.gameObject.SetActive(false);
         base.Awake();
-        for (int i = 0; i < transform.childCount; i++)
+        // Keep all four footer actions on one shared baseline and preserve their
+        // authored 250x60 button dimensions.
+        foreach (string buttonName in new[] { "Goback", "RandomLevel", "EditMode", "Back" })
         {
-            if (transform.GetChild(i) is RectTransform childRt && childRt.anchoredPosition.y < -400f)
-            {
-                bool hasHint = childRt.name == "RandomLevel" || childRt.name == "EditMode";
-                childRt.anchoredPosition = new Vector2(childRt.anchoredPosition.x, hasHint ? -426f : -462f);
-                childRt.sizeDelta = new Vector2(childRt.sizeDelta.x, hasHint ? 48f : 52f);
-            }
+            if (transform.Find(buttonName) is RectTransform buttonRect)
+                buttonRect.anchoredPosition = new Vector2(buttonRect.anchoredPosition.x, -462f);
         }
         foreach (string hintPath in new[] { "RandomLevel/Text (TMP)", "EditMode/Text (TMP)" })
         {
             var hint = transform.Find(hintPath) as RectTransform;
             if (hint != null)
             {
-                hint.anchoredPosition = new Vector2(0f, -46f);
+                // Place the explanatory caption below its own button with a clear gap.
+                hint.anchoredPosition = new Vector2(0f, -52f);
                 hint.sizeDelta = new Vector2(440f, 30f);
                 foreach (var tmp in hint.GetComponentsInChildren<TextMeshProUGUI>(true))
                 {
