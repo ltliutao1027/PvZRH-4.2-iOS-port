@@ -210,7 +210,7 @@ public sealed class UISafeAreaAdapter : MonoBehaviour, ICanvasRaycastFilter
             || control.GetComponentInParent<LayoutGroup>(true) != null) return;
 
         var rect = control.transform as RectTransform;
-        if (rect == null) rect = graphic.rectTransform;
+        if (rect == null && graphic != null) rect = graphic.rectTransform;
         if (rect == null) return;
 
         float minWidth = navigation ? 128f : 112f;
