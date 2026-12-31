@@ -389,7 +389,7 @@ public class InGameUIMgr : MonoBehaviour
 			&& IOSDisplayAdapter.ViewportSize.x > IOSDisplayAdapter.ViewportSize.y;
 		float cornerInset = mobileLandscape ? 64f : 12f;
 		float cornerWidth = mobileLandscape ? Mathf.Max(124f, minTouchPx / canvasScale) : 125f;
-		float cornerHeight = mobileLandscape ? Mathf.Max(96f, minTouchPx / canvasScale) : 52f;
+		float cornerHeight = mobileLandscape ? Mathf.Max(112f, minTouchPx / canvasScale) : 52f;
 		Vector2 cornerOffset = new Vector2(-cornerInset, -Mathf.Max(48f, cornerHeight * 0.52f));
 		InGameHudControls.Pin(BackToMenu, transform, topRight, cornerOffset);
 		InGameHudControls.Pin(IngameMenu, transform, topRight, cornerOffset);
@@ -468,7 +468,14 @@ public class InGameUIMgr : MonoBehaviour
 		if (rect == null || !Application.isMobilePlatform || !IOSDisplayAdapter.UsesStretch
 			|| IOSDisplayAdapter.ViewportSize.x <= IOSDisplayAdapter.ViewportSize.y) return;
 		rect.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, Mathf.Max(rect.rect.width, 112f));
-		rect.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, Mathf.Max(rect.rect.height, 88f));
+		rect.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, Mathf.Max(rect.rect.height, 112f));
+		Vector2 anchor = (rect.anchorMin + rect.anchorMax) * 0.5f;
+		Vector2 position = rect.anchoredPosition;
+		if (anchor.x <= 0.08f) position.x += 20f;
+		else if (anchor.x >= 0.92f) position.x -= 20f;
+		if (anchor.y <= 0.08f) position.y += 16f;
+		else if (anchor.y >= 0.92f) position.y -= 16f;
+		rect.anchoredPosition = position;
 		var graphic = rect.GetComponent<Graphic>();
 		if (graphic == null) graphic = rect.GetComponentInChildren<Graphic>(true);
 		UISafeAreaAdapter.EnsureTouchTarget(graphic);
