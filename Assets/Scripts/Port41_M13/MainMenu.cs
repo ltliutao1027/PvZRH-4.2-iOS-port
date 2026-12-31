@@ -99,20 +99,16 @@ public class MainMenu : BaseMenu
             || IOSDisplayAdapter.ViewportSize.x <= IOSDisplayAdapter.ViewportSize.y)
             return;
 
-        // These two authored controls already share the same 125x52 footprint.
-        // Align them vertically in the lower-right corner without changing size.
-        var update = transform.Find("UpdateInfoButton") as RectTransform;
-        var settings = transform.Find("Grave/Options/OptionButton") as RectTransform
-            ?? transform.Find("OptionButton") as RectTransform;
-        if (update != null)
-        {
-            var p = update.anchoredPosition;
-            update.anchoredPosition = new Vector2(355f, -155f);
-        }
-        if (settings != null)
-        {
-            settings.anchoredPosition = new Vector2(355f, -210f);
-        }
+        // Both controls are direct children of Grave and share the same parent.
+        // Align them vertically without changing their authored 125x52 dimensions.
+        var update = transform.Find("Grave/UpdateInfoButton") as RectTransform;
+        var settings = transform.Find("Grave/OptionButton") as RectTransform;
+        if (update == null || settings == null) return;
+
+        settings.anchorMin = update.anchorMin;
+        settings.anchorMax = update.anchorMax;
+        update.anchoredPosition = new Vector2(355f, -155f);
+        settings.anchoredPosition = new Vector2(355f, -210f);
     }
 
     private void AnimOver()
