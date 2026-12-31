@@ -90,7 +90,11 @@ public sealed class BoardViewportController : MonoBehaviour
         var camera = Camera.main;
         if (camera != null && camera.TryGetComponent<BoardViewportController>(out var controller)
             && controller.IsTrackingLayout && controller.board == owner)
+        {
+            controller.presentationBounds = IncludeSceneArtwork(owner);
+            controller.cameraCoverageBounds = IncludeCameraCoverageArtwork(owner);
             controller.ApplyLayout(true);
+        }
     }
 
     public static BoardViewportController Attach(Board owner, Camera camera, bool horizontalPan)
@@ -454,6 +458,8 @@ public sealed class BoardViewportController : MonoBehaviour
         }
         view = null;
         board = null;
+        presentationBounds = default;
+        cameraCoverageBounds = default;
         layoutValid = false;
         EndCapture();
     }
