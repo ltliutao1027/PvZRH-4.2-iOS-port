@@ -231,7 +231,24 @@ public class InGameUI : BaseMenu
             if (btn.transform is RectTransform rt)
             {
                 rt.anchoredPosition3D = Vector3.zero;
-                rt.sizeDelta = MobileDynamicButtonSize(rt.sizeDelta);
+                // Category tabs on the right side of the card-selection screen use
+                // one shared footprint so labels do not produce uneven button sizes.
+                if (Application.isMobilePlatform && IOSDisplayAdapter.UsesStretch
+                    && IOSDisplayAdapter.ViewportSize.x > IOSDisplayAdapter.ViewportSize.y)
+                {
+                    const float categoryWidth = 124f;
+                    const float categoryHeight = 48f;
+                    rt.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, categoryWidth);
+                    rt.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, categoryHeight);
+                    var layout = btn.GetComponent<LayoutElement>();
+                    if (layout == null) layout = btn.gameObject.AddComponent<LayoutElement>();
+                    layout.minWidth = categoryWidth;
+                    layout.minHeight = categoryHeight;
+                    layout.preferredWidth = categoryWidth;
+                    layout.preferredHeight = categoryHeight;
+                    layout.flexibleWidth = 0f;
+                    layout.flexibleHeight = 0f;
+                }
                 UISafeAreaAdapter.EnsureTouchTarget(btn.HitGraphic);
             }
         }
