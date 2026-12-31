@@ -197,11 +197,8 @@ public class InGameUI : BaseMenu
     }
     private static Vector2 MobileDynamicButtonSize(Vector2 authoredSize)
     {
-        bool mobileLandscape = Application.isMobilePlatform && IOSDisplayAdapter.UsesStretch
-            && IOSDisplayAdapter.ViewportSize.x > IOSDisplayAdapter.ViewportSize.y;
-        return mobileLandscape
-            ? new Vector2(Mathf.Max(authoredSize.x, 148f), Mathf.Max(authoredSize.y, 72f))
-            : authoredSize;
+        // Preserve prefab-authored dimensions; do not enlarge every dynamic control.
+        return authoredSize;
     }
 
     public UIButton GetButtonSelectGroup(string buttonName, string textName)
