@@ -143,6 +143,54 @@ public sealed class UISafeAreaAdapter : MonoBehaviour, ICanvasRaycastFilter
             }
             EnsureTouchTarget(graphic);
         }
+
+        FitMobileVisualTargets();
+    }
+
+    // Apply one shared visual-size policy to standalone menu controls. The
+    // authored game has several button systems (UIBtn, UIButton, TheButton and
+    // Unity Button); handling them here also catches controls created at runtime
+    // after their page root receives this adapter.
+    private void FitMobileVisualTargets()
+    {
+        Vector2Int viewport = IOSDisplayAdapter.ViewportSize;
+        if (!Application.isMobilePlatform || !IOSDisplayAdapter.UsesStretch
+            || viewport.x <= viewport.y) return;
+
+        foreach (var control in GetComponentsInChildren<UIBtn>(true))
+            FitMobileVisualTarget(control, control.GetComponent<Graphic>(),
+                control is BackToIndex || control is PageBtn);
+        foreach (var control in GetComponentsInChildren<UIButton>(true))
+            FitMobileVisualTarget(control, control.HitGraphic, false);
+        foreach (var control in GetComponentsInChildren<TheButton>(true))
+            FitMobileVisualTarget(control, control.HitGraphic, false);
+        foreach (var control in GetComponentsInChildren<Button>(true))
+            FitMobileVisualTarget(control, control.targetGraphic, false);
+    }
+
+    private static void FitMobileVisualTarget(Component control, Graphic graphic, bool navigation)
+    {
+        if (control == null || graphic == null || !(control is Behaviour behaviour)
+            || !behaviour.enabled || !graphic.raycastTarget) return;
+
+        // Card grids and layout-driven rows have their own packing rules. Growing
+        // one child independently would overlap its neighbours or steal their taps.
+        if (control.GetComponentInParent<CardUI>(true) != null
+            || control.GetComponentInParent<IZECard>(true) != null
+            || control.GetComponentInParent<GridLayoutGroup>(true) != null
+            || control.GetComponentInParent<LayoutGroup>(true) != null) return;
+
+        var rect = control.transform as RectTransform;
+        if (rect == null) rect = graphic.rectTransform;
+        if (rect == null) return;
+
+        float minWidth = navigation ? 128f : 112f;
+        float minHeight = navigation ? 112f : 96f;
+        rect.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal,
+            Mathf.Max(rect.rect.width, minWidth));
+        rect.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical,
+            Mathf.Max(rect.rect.height, minHeight));
+        EnsureTouchTarget(graphic);
     }
 
     private void OnTransformParentChanged()
