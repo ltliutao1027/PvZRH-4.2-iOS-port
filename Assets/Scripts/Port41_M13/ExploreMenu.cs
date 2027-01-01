@@ -101,7 +101,8 @@ public class ExploreMenu : BaseMenu
         if (sampleWindow != null) sampleWindow.gameObject.SetActive(false);
         transform.Find("Levels/SampleLevel")?.gameObject.SetActive(false);
         base.Awake();
-        // Keep all four footer actions on one shared baseline and preserve their
+        // Raise the shared footer row enough to keep the captions inside the viewport;
+        // keep all four actions aligned and preserve their
         // authored 250x60 button dimensions.
         foreach (string buttonName in new[] { "Goback", "RandomLevel", "EditMode", "Back" })
         {
@@ -112,7 +113,7 @@ public class ExploreMenu : BaseMenu
                 Transform child = transform.GetChild(i);
                 if (child.name != buttonName || !child.CompareTag("button")
                     || !(child is RectTransform buttonRect)) continue;
-                buttonRect.anchoredPosition = new Vector2(buttonRect.anchoredPosition.x, -490f);
+                buttonRect.anchoredPosition = new Vector2(buttonRect.anchoredPosition.x, -380f);
                 break;
             }
         }
