@@ -105,8 +105,16 @@ public class ExploreMenu : BaseMenu
         // authored 250x60 button dimensions.
         foreach (string buttonName in new[] { "Goback", "RandomLevel", "EditMode", "Back" })
         {
-            if (transform.Find(buttonName) is RectTransform buttonRect)
+            // "Back" is also the name of the full-screen background in this prefab.
+            // Only move the actual tagged button, never the background panel.
+            for (int i = 0; i < transform.childCount; i++)
+            {
+                Transform child = transform.GetChild(i);
+                if (child.name != buttonName || !child.CompareTag("button")
+                    || !(child is RectTransform buttonRect)) continue;
                 buttonRect.anchoredPosition = new Vector2(buttonRect.anchoredPosition.x, -490f);
+                break;
+            }
         }
         foreach (string hintPath in new[] { "RandomLevel/Text (TMP)", "EditMode/Text (TMP)" })
         {
