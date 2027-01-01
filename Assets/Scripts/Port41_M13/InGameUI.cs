@@ -148,6 +148,7 @@ public class InGameUI : BaseMenu
     protected override void Awake()
     {
         base.Awake();
+        MarkCompactYellowHudButtons();
         Instance = this;
         board = Board.Instance;
         cards = new HashSet<CardUI>(GetComponentsInChildren<CardUI>(true).Where(card => card.isSelected));
@@ -364,6 +365,24 @@ public class InGameUI : BaseMenu
         base.OnExit();
         if (Instance == this) Instance = null;
     }
+    private void MarkCompactYellowHudButtons()
+    {
+        string[] names = { "BackToMenu", "ShowPlantHealth", "CheckEnermyCount", "StartBattle" };
+        foreach (string name in names)
+        {
+            var button = transform.Find(name);
+            if (button == null) continue;
+            var rect = button as RectTransform;
+            var image = button.GetComponent<Image>();
+            if (rect == null || image == null || image.sprite == null
+                || Mathf.Abs(rect.sizeDelta.x - 125f) > 0.5f
+                || Mathf.Abs(rect.sizeDelta.y - 52f) > 0.5f)
+                continue;
+            if (button.GetComponent<CompactYellowButtonTouchTarget>() == null)
+                button.gameObject.AddComponent<CompactYellowButtonTouchTarget>();
+        }
+    }
+
     public void OnLookZombieButtonClicked()
     {
         if (GameAPP.theGameStatus != 3) return;
