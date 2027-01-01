@@ -101,10 +101,13 @@ public class ExploreMenu : BaseMenu
         if (sampleWindow != null) sampleWindow.gameObject.SetActive(false);
         transform.Find("Levels/SampleLevel")?.gameObject.SetActive(false);
         base.Awake();
-        // Raise the shared footer row enough to keep the captions inside the viewport;
-        // keep all four actions aligned and preserve their
-        // authored 250x60 button dimensions.
-        foreach (string buttonName in new[] { "Goback", "RandomLevel", "EditMode", "Back" })
+        // Apply the footer correction only to the stretched mobile landscape layout.
+        if (Application.isMobilePlatform && IOSDisplayAdapter.UsesStretch
+            && IOSDisplayAdapter.ViewportSize.x > IOSDisplayAdapter.ViewportSize.y)
+        {
+            // Raise the shared footer row enough to keep the captions inside the viewport;
+            // keep all four actions aligned and preserve their authored 250x60 dimensions.
+            foreach (string buttonName in new[] { "Goback", "RandomLevel", "EditMode", "Back" })
         {
             // "Back" is also the name of the full-screen background in this prefab.
             // Only move the actual tagged button, never the background panel.
