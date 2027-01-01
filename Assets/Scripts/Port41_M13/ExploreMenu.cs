@@ -145,6 +145,7 @@ public class ExploreMenu : BaseMenu
                 }
             }
         }
+        }
         ExploreDataManager.LoadData();
         MixData.InitMixData();
         UpdateTrophyText();
