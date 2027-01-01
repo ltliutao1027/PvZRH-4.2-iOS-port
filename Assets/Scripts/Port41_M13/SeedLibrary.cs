@@ -219,9 +219,16 @@ public class SeedLibrary : MonoBehaviour
         Add(lawnButton);
         Add(zombieButton);
 
-        // Keep any mode-specific category tabs available after the fixed controls.
-        foreach (var entry in buttons.OrderBy(pair => pair.Key, StringComparer.Ordinal))
-            Add(entry.Value != null ? entry.Value.transform : null);
+        // Keep the requested eight controls strictly in a 4x2 grid.
+        // Extra mode-specific tabs remain available in a separate row below it.
+        var extraTabs = buttons
+            .Where(pair => pair.Key != NormalCardGroup && pair.Key != ColorCardGroup
+                && pair.Key != UltimateCardGroup)
+            .OrderBy(pair => pair.Key, StringComparer.Ordinal)
+            .Select(pair => pair.Value != null ? pair.Value.transform : null)
+            .Where(item => item != null)
+            .ToList();
+
         foreach (var item in ordered)
         {
             item.SetParent(actionLayout, false);
@@ -250,15 +257,24 @@ public class SeedLibrary : MonoBehaviour
         actionLayout.sizeDelta = new Vector2(308f, gridHeight);
 
         // Keep the travel-only control under its authored path; InGameUIMgr
-        // toggles it by SeedLibrary/LookTravelBuff at runtime.
-        if (travelBuffButton is RectTransform travelRect)
+        // toggles it by SeedLibrary/LookTravelBuff at runtime. Put optional
+        // category tabs beside it so they never create a fifth row in the 4x2 grid.
+        float auxiliaryY = gridCenter.y - gridHeight * 0.5f - 8f - 16f;
+        var auxiliaryItems = new List<Transform>();
+        if (travelBuffButton != null) auxiliaryItems.Add(travelBuffButton);
+        auxiliaryItems.AddRange(extraTabs);
+        for (int i = 0; i < auxiliaryItems.Count; i++)
         {
-            travelRect.anchorMin = travelRect.anchorMax = new Vector2(0.5f, 0.5f);
-            travelRect.pivot = new Vector2(0.5f, 0.5f);
-            travelRect.localScale = Vector3.one;
-            travelRect.sizeDelta = new Vector2(150f, 32f);
-            travelRect.anchoredPosition = new Vector2(gridCenter.x,
-                gridCenter.y - gridHeight * 0.5f - 8f - 16f);
+            if (!(auxiliaryItems[i] is RectTransform rect)) continue;
+            rect.SetParent(panel, false);
+            rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 0.5f);
+            rect.pivot = new Vector2(0.5f, 0.5f);
+            rect.localScale = Vector3.one;
+            rect.sizeDelta = new Vector2(150f, 32f);
+            int column = i % 2;
+            int row = i / 2;
+            float x = gridCenter.x + (column == 0 ? -79f : 79f);
+            rect.anchoredPosition = new Vector2(x, auxiliaryY - row * 40f);
         }
 
         var savedGrid = savedGroupLayout.GetComponent<GridLayoutGroup>();
