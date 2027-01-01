@@ -154,6 +154,12 @@ public class IZBottomMenu : BaseMenu
             float horizontalStep = bottomModeRow ? 204f : 188f;
             float verticalStep = bottomModeRow ? 76f : 70f;
             rect.anchoredPosition = new Vector2(-24f - column * horizontalStep, bottom + row * verticalStep);
+            // These three live bottom command groups use the compact yellow-outline
+            // button style. Mark the button root so the adapter can find its actual
+            // HitGraphic after this method has finished reparenting and sizing it.
+            if (button.GetComponent<CompactYellowButtonTouchTarget>() == null)
+                button.gameObject.AddComponent<CompactYellowButtonTouchTarget>();
+
             var hit = button.HitGraphic;
             var caption = rect.Find("text2")?.GetComponent<TMP_Text>();
             foreach (var graphic in rect.GetComponentsInChildren<Graphic>(true))
