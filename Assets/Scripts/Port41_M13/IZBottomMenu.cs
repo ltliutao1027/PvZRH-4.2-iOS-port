@@ -135,7 +135,7 @@ public class IZBottomMenu : BaseMenu
             rect.SetParent(panel, false);
             rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(1f, 0f);
             rect.localScale = Vector3.one;
-            rect.sizeDelta = new Vector2(156f, 54f);
+            rect.sizeDelta = new Vector2(174f, 60f);
             int column = i % columns;
             int row = i / columns;
             if (teamGrid && button.name.Length == 5 && button.name.StartsWith("Team", StringComparison.Ordinal)
@@ -148,9 +148,9 @@ public class IZBottomMenu : BaseMenu
             {
                 column = button.name == "SelectTeam" ? 4 : 0;
                 row = 1;
-                rect.sizeDelta = new Vector2(194f, 54f);
+                rect.sizeDelta = new Vector2(216f, 60f);
             }
-            rect.anchoredPosition = new Vector2(-24f - column * 168f, bottom + row * 62f);
+            rect.anchoredPosition = new Vector2(-24f - column * 188f, bottom + row * 70f);
             var hit = button.HitGraphic;
             var caption = rect.Find("text2")?.GetComponent<TMP_Text>();
             foreach (var graphic in rect.GetComponentsInChildren<Graphic>(true))
