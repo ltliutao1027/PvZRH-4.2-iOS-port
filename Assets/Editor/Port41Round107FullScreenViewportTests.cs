@@ -24,6 +24,7 @@ public static class Port41Round107FullScreenViewportTests
         VerifyPanCoverage(new Vector2Int(2532, 1170));
         VerifyPanCoverage(new Vector2Int(2796, 1290));
         VerifyPanCoverage(new Vector2Int(2868, 1320));
+        VerifyLegacyModeIntroCoverage();
         VerifySeedLibraryLeftInset();
         VerifyAuthoredMenuLayoutRestore();
         VerifyAutoChessPresentation(new Vector2Int(2048, 1536), "iPad AutoChess 4:3");
@@ -146,6 +147,29 @@ public static class Port41Round107FullScreenViewportTests
         float introStart = BoardViewportController.ClampIntroPanStartX(targetX, 1.25f, artwork, layout.WorldWidth);
         Require(introStart >= layout.HorizontalLimits.x - .001f && introStart <= layout.HorizontalLimits.y + .001f,
             $"E107 {size.x}x{size.y} opening camera sweep starts inside the safe pan range.");
+    }
+
+    private static void VerifyLegacyModeIntroCoverage()
+    {
+        foreach (var size in new[] { new Vector2Int(2796, 1290), new Vector2Int(2048, 1536) })
+        {
+            var pixels = new Rect(0, 0, size.x, size.y);
+            var safe = new Rect(size.x * .035f, size.y * .025f, size.x * .93f, size.y * .95f);
+            // Legacy challenge/survival boards derive their camera limits from the
+            // actual active renderer bounds instead of a BoardSceneLayout.
+            var artwork = new Rect(-12f, -3f, 24f, 6f);
+            var layout = BoardViewportController.WithPanBounds(
+                BoardViewportController.ComputeFullScreenLayout(artwork, pixels, safe, true, SceneType.Day), artwork);
+            float halfWidth = layout.WorldWidth * .5f;
+            Require(layout.HorizontalLimits.x - halfWidth >= artwork.xMin - .001f
+                && layout.HorizontalLimits.y + halfWidth <= artwork.xMax + .001f,
+                $"E107 {size.x}x{size.y} legacy challenge/survival framing keeps the full camera viewport inside rendered artwork.");
+            float introStart = BoardViewportController.ClampIntroPanStartX(
+                layout.HorizontalLimits.y, 1.25f, artwork, layout.WorldWidth);
+            Require(introStart - halfWidth >= artwork.xMin - .001f
+                && introStart + halfWidth <= artwork.xMax + .001f,
+                $"E107 {size.x}x{size.y} legacy intro camera start cannot expose black edges.");
+        }
     }
 
     private static void VerifyAuthoredMenuLayoutRestore()
