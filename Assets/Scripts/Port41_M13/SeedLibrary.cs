@@ -197,10 +197,19 @@ public class SeedLibrary : MonoBehaviour
         var savedGroups = panel.Find("CustomCards")?.GetComponent<GridLayoutGroup>();
         if (savedGroups != null)
         {
+            savedGroups.startCorner = GridLayoutGroup.Corner.UpperLeft;
+            savedGroups.startAxis = GridLayoutGroup.Axis.Vertical;
             savedGroups.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
             savedGroups.constraintCount = 1;
             savedGroups.cellSize = new Vector2(150f, 40f);
             savedGroups.spacing = new Vector2(0f, 8f);
+            var savedRect = savedGroups.transform as RectTransform;
+            if (savedRect != null)
+            {
+                int rows = Mathf.Max(1, savedGroups.transform.childCount);
+                savedRect.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical,
+                    rows * 40f + Mathf.Max(0, rows - 1) * 8f);
+            }
         }
 
         // Move page navigation out of the narrow card-grid carrier and into
@@ -550,6 +559,29 @@ private void RegisterGroupButton(string name, SavedCardGroup group)
         var btn = ui != null ? (ui.GetButtonSelectGroup(name, name) ?? ui.GetButtonToShowPlant(name, name)) : null;
         if (btn == null) return;
         savedGroupPairs[btn] = group;
+        var groupLayout = btn.transform.parent;
+        if (groupLayout != null)
+        {
+            var layout = groupLayout.GetComponent<GridLayoutGroup>();
+            if (layout != null)
+            {
+                layout.startCorner = GridLayoutGroup.Corner.UpperLeft;
+                layout.startAxis = GridLayoutGroup.Axis.Vertical;
+                layout.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
+                layout.constraintCount = 1;
+                layout.cellSize = new Vector2(150f, 40f);
+                layout.spacing = new Vector2(0f, 8f);
+            }
+            // Keep saved groups above the persistent "Save Card Group" action.
+            var saveAction = groupLayout.Find("SaveCardGroup");
+            if (saveAction != null) saveAction.SetAsLastSibling();
+            if (layout != null && groupLayout is RectTransform groupRect)
+            {
+                int rows = Mathf.Max(1, groupLayout.childCount);
+                groupRect.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical,
+                    rows * 40f + Mathf.Max(0, rows - 1) * 8f);
+            }
+        }
         var hit = btn.HitGraphic;
         if (hit != null)
         {
