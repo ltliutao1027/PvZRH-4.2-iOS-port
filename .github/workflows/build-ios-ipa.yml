@@ -73,6 +73,13 @@ jobs:
           cache-installation: true
           allow-security-alert: true
 
+      - name: Install Unity Linux runtime libraries
+        shell: bash
+        run: |
+          sudo apt-get update -o Acquire::Retries=3
+          sudo apt-get install -y --no-install-recommends libgl1 libglib2.0-0
+          ldconfig -p | grep -q 'libGL.so.1'
+
       - name: Activate Unity Personal license
         uses: RageAgainstThePixel/activate-unity-license@v3
         with:
