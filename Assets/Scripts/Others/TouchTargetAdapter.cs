@@ -39,6 +39,17 @@ public static class TouchTargetAdapter
             return;
         }
 
+        // Ordinary controls keep their authored visual hit bounds. Only explicitly
+        // tagged compact buttons and dedicated page-navigation controls grow.
+        bool compactButton = graphic.GetComponentInParent<CompactYellowButtonTouchTarget>(true) != null;
+        bool pageNavigation = graphic.GetComponentInParent<BackToIndex>(true) != null
+            || graphic.GetComponentInParent<PageBtn>(true) != null;
+        if (!compactButton && !pageNavigation)
+        {
+            graphic.raycastPadding = Vector4.zero;
+            return;
+        }
+
         // Use the same DPI source as RetinaPointerInput / EventSystem drag thresholds.
         float minPixels = TouchTargetPixels(IOSDisplayAdapter.PointerDpi);
         if (IsBottomEdgeControl(graphic)) minPixels += 8f;

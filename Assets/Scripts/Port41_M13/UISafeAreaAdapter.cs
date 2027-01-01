@@ -138,9 +138,11 @@ public sealed class UISafeAreaAdapter : MonoBehaviour, ICanvasRaycastFilter
         {
             var hit = control.HitGraphic;
             EnsureTouchTarget(hit);
-            // Bottom-edge actions must win raycasts against nearby content cards.
-            // Bringing the button root forward changes hit-test depth, not its layout.
-            if (TouchTargetAdapter.IsBottomEdgeControl(hit)) control.transform.SetAsLastSibling();
+            // Only explicitly marked compact buttons receive the same-parent
+            // hit-test precedence. Ordinary controls retain their authored order.
+            if (control.GetComponent<CompactYellowButtonTouchTarget>() != null
+                && TouchTargetAdapter.IsBottomEdgeControl(hit))
+                control.transform.SetAsLastSibling();
         }
         foreach (var control in GetComponentsInChildren<TheButton>(true))
             EnsureTouchTarget(control.HitGraphic);
