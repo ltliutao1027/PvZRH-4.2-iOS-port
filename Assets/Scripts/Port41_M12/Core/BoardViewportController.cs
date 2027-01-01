@@ -29,6 +29,8 @@ public sealed class BoardViewportController : MonoBehaviour
     private Camera view;
     private Board board;
     private bool horizontalPan;
+    private bool legacyTracking;
+    private SceneType trackedSceneType;
     private Rect presentationBounds;
     private Rect cameraCoverageBounds;
     private bool previousProjection;
@@ -47,8 +49,8 @@ public sealed class BoardViewportController : MonoBehaviour
     private Vector2 dragOrigin;
     private float dragAnchorX;
 
-    public bool IsTrackingLayout => isActiveAndEnabled && board != null && board.SceneLayout != null
-        && Board.Instance == board;
+    public bool IsTrackingLayout => isActiveAndEnabled && board != null
+        && (board.SceneLayout != null || legacyTracking) && Board.Instance == board;
 
     public bool IsPanDragging => dragging;
 
@@ -65,9 +67,10 @@ public sealed class BoardViewportController : MonoBehaviour
         if (camera == null) return false;
         bool tracking = camera.TryGetComponent<BoardViewportController>(out var controller)
             && controller.IsTrackingLayout && controller.layoutValid;
-        if (!IOSDisplayAdapter.UsesLetterbox && (!tracking ||
-            (controller.board.SceneLayout.Type != SceneType.MidMap
-                && controller.board.SceneLayout.Type != SceneType.BilliardBallMidDay))) return false;
+        bool legacyTracking = tracking && controller.legacyTracking;
+        if (!IOSDisplayAdapter.UsesLetterbox && (!tracking || (!legacyTracking
+            && controller.board.SceneLayout.Type != SceneType.MidMap
+            && controller.board.SceneLayout.Type != SceneType.BilliardBallMidDay))) return false;
         if (tracking)
         {
             position.x = ClampCenterX(controller.targetX, controller.currentLayout, false);
@@ -91,8 +94,10 @@ public sealed class BoardViewportController : MonoBehaviour
         if (camera != null && camera.TryGetComponent<BoardViewportController>(out var controller)
             && controller.IsTrackingLayout && controller.board == owner)
         {
-            controller.presentationBounds = IncludeSceneArtwork(owner);
-            controller.cameraCoverageBounds = IncludeCameraCoverageArtwork(owner);
+            controller.presentationBounds = controller.legacyTracking
+                ? IncludeLegacyArtwork(owner) : IncludeSceneArtwork(owner);
+            controller.cameraCoverageBounds = controller.legacyTracking
+                ? controller.presentationBounds : IncludeCameraCoverageArtwork(owner);
             controller.ApplyLayout(true);
         }
     }
@@ -116,6 +121,48 @@ public sealed class BoardViewportController : MonoBehaviour
         controller.enabled = true;
         controller.ApplyLayout(true);
         return controller;
+    }
+
+    public static BoardViewportController AttachLegacy(Board owner, Camera camera)
+    {
+        if (owner == null || camera == null || owner.SceneLayout != null) return null;
+        if (!camera.TryGetComponent<BoardViewportController>(out var controller))
+            controller = camera.gameObject.AddComponent<BoardViewportController>();
+        controller.Release();
+        controller.board = owner;
+        controller.view = camera;
+        controller.horizontalPan = false;
+        controller.legacyTracking = true;
+        controller.trackedSceneType = (SceneType)UIMgr.GetSceneType(GameAPP.theBoardType, GameAPP.theBoardLevel);
+        controller.presentationBounds = IncludeLegacyArtwork(owner);
+        controller.cameraCoverageBounds = controller.presentationBounds;
+        controller.previousProjection = camera.orthographic;
+        controller.previousSize = camera.orthographicSize;
+        controller.previousPosition = camera.transform.position;
+        camera.orthographic = true;
+        controller.targetX = controller.presentationBounds.center.x;
+        controller.enabled = true;
+        controller.ApplyLayout(true);
+        return controller;
+    }
+
+    private static Rect IncludeLegacyArtwork(Board owner)
+    {
+        bool found = false;
+        Rect bounds = default;
+        foreach (var renderer in owner.GetComponentsInChildren<Renderer>(true))
+        {
+            if (renderer == null || !renderer.enabled || !renderer.gameObject.activeInHierarchy
+                || renderer is ParticleSystemRenderer || renderer is TrailRenderer || renderer is LineRenderer)
+                continue;
+            Bounds art = renderer.bounds;
+            if (art.size.x <= 0f || art.size.y <= 0f) continue;
+            bounds = found ? Rect.MinMaxRect(Mathf.Min(bounds.xMin, art.min.x), Mathf.Min(bounds.yMin, art.min.y),
+                Mathf.Max(bounds.xMax, art.max.x), Mathf.Max(bounds.yMax, art.max.y))
+                : Rect.MinMaxRect(art.min.x, art.min.y, art.max.x, art.max.y);
+            found = true;
+        }
+        return found ? bounds : new Rect(-4.5f, -2.5f, 9f, 5f);
     }
 
     private static Rect IncludeSceneArtwork(Board owner)
@@ -249,7 +296,7 @@ public sealed class BoardViewportController : MonoBehaviour
     public bool TryScreenToCell(Vector2 screen, out int column, out int row)
     {
         column = row = -1;
-        if (!IsTrackingLayout || !layoutValid || view == null || !view.pixelRect.Contains(screen)) return false;
+        if (!IsTrackingLayout || board.SceneLayout == null || !layoutValid || view == null || !view.pixelRect.Contains(screen)) return false;
         Ray ray = view.ScreenPointToRay(screen);
         if (!new Plane(Vector3.forward, Vector3.zero).Raycast(ray, out float distance)) return false;
         return board.SceneLayout.TryWorldToCell(ray.GetPoint(distance), out column, out row);
@@ -258,7 +305,7 @@ public sealed class BoardViewportController : MonoBehaviour
     public bool TryCellToScreen(int column, int row, out Vector2 screen)
     {
         screen = default;
-        if (!IsTrackingLayout || !layoutValid || view == null || column < 0 || row < 0
+        if (!IsTrackingLayout || board.SceneLayout == null || !layoutValid || view == null || column < 0 || row < 0
             || column >= board.SceneLayout.Columns || row >= board.SceneLayout.Rows) return false;
         Vector2 worldPoint = board.SceneLayout.VisualCellCenter(column, row);
         screen = view.WorldToScreenPoint(new Vector3(worldPoint.x, worldPoint.y, 0f));
@@ -294,7 +341,7 @@ public sealed class BoardViewportController : MonoBehaviour
         bool letterbox = IOSDisplayAdapter.UsesLetterbox;
         Rect pixels = view.pixelRect;
         var bounds = presentationBounds;
-        if (letterbox)
+        if (letterbox && board.SceneLayout != null)
         {
             // Include the mower and zombie entrances beyond the playable grid.
             bounds.xMin = Mathf.Min(bounds.xMin, board.SceneLayout.Bounds.xMin - 1.65f);
@@ -303,7 +350,8 @@ public sealed class BoardViewportController : MonoBehaviour
         // Full-screen safe-height reservation is applied by ComputeFullScreenLayout below.
         bool rhythmStage = board != null && board.GetComponentInChildren<RhythmGame.RhythmGameManager>(false) != null;
         // Billiard's table collision area extends past the lawn artwork.
-        bool fitsLawnArtwork = UsesStandardBattleFrame(board) || board.SceneLayout.Type == SceneType.BilliardBallDay;
+        SceneType sceneType = legacyTracking ? trackedSceneType : board.SceneLayout.Type;
+        bool fitsLawnArtwork = legacyTracking || UsesStandardBattleFrame(board) || sceneType == SceneType.BilliardBallDay;
         var nextLayout = rhythmStage
             ? new Layout(7f, -1f, new Vector2(6f, 6f), 14f * (IOSDisplayAdapter.UsesStretch
                 ? IOSDisplayAdapter.TargetAspect : pixels.width / Mathf.Max(1f, pixels.height)))
@@ -313,8 +361,8 @@ public sealed class BoardViewportController : MonoBehaviour
             : letterbox
             ? ComputeLayout(bounds, pixels, safe, horizontalPan, SpecialBoardMinimumHalfHeight)
             : ComputeFullScreenLayout(bounds, pixels, IOSDisplayAdapter.SafeArea,
-                horizontalPan, board.SceneLayout.Type);
-        if (horizontalPan && !rhythmStage)
+                horizontalPan || legacyTracking, sceneType);
+        if ((horizontalPan || legacyTracking) && !rhythmStage)
             nextLayout = WithPanBounds(nextLayout, cameraCoverageBounds);
         if (captureCount > 0 && (lastPixelRect != pixels || lastSafeArea != safeArea || lastLetterbox != letterbox
             || currentLayout.WorldWidth != nextLayout.WorldWidth
@@ -465,6 +513,8 @@ public sealed class BoardViewportController : MonoBehaviour
         }
         view = null;
         board = null;
+        legacyTracking = false;
+        trackedSceneType = default;
         presentationBounds = default;
         cameraCoverageBounds = default;
         layoutValid = false;

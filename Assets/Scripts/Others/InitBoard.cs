@@ -32,6 +32,9 @@ public partial class InitBoard : MonoBehaviour
 		CancelInvoke(nameof(ReadySetPlant));
 		_readySetPlantStarted = false;
 		Camera camera = Camera.main;
+		if (board != null && board.SceneLayout == null
+			&& (GameAPP.theBoardType == (int)LevelType.Challenge || GameAPP.theBoardType == (int)LevelType.Survival))
+			BoardViewportController.AttachLegacy(board, camera);
 		if (IOSDisplayAdapter.UsesLetterbox && camera.orthographic && BoardViewportController.UsesStandardBattleFrame(board))
 			camera.orthographicSize = IOSDisplayAdapter.BattleOrthoSize;
 		bool hasBattleFrame = BoardViewportController.TryGetBattleCameraPosition(camera, out var frame);
