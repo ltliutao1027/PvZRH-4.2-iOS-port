@@ -178,8 +178,10 @@ public class InGameUI : BaseMenu
                 tmp.text = name ?? string.Empty;
                 tmp.enableWordWrapping = false;
                 tmp.enableAutoSizing = true;
-                tmp.fontSizeMin = 12f;
-                tmp.fontSizeMax = 20f;
+                bool mobileLandscape = Application.isMobilePlatform && IOSDisplayAdapter.UsesStretch
+                    && IOSDisplayAdapter.ViewportSize.x > IOSDisplayAdapter.ViewportSize.y;
+                tmp.fontSizeMin = mobileLandscape ? 16f : 12f;
+                tmp.fontSizeMax = mobileLandscape ? 24f : 20f;
                 tmp.raycastTarget = false;
             }
             InGameHudControls.UseRootGraphic(btn.gameObject);
@@ -193,6 +195,12 @@ public class InGameUI : BaseMenu
     {
         if (GameAPP.theGameStatus == 0) BackToMainMenu();
     }
+    private static Vector2 MobileDynamicButtonSize(Vector2 authoredSize)
+    {
+        // Preserve prefab-authored dimensions; do not enlarge every dynamic control.
+        return authoredSize;
+    }
+
     public UIButton GetButtonSelectGroup(string buttonName, string textName)
     {
         if (selectCardGroupLayout == null) return null;
@@ -205,7 +213,8 @@ public class InGameUI : BaseMenu
             if (btn.transform is RectTransform rt)
             {
                 rt.anchoredPosition3D = Vector3.zero;
-                rt.sizeDelta = new Vector2(111f, 26f);
+                rt.sizeDelta = MobileDynamicButtonSize(rt.sizeDelta);
+                UISafeAreaAdapter.EnsureTouchTarget(btn.HitGraphic);
             }
         }
         return btn;
@@ -222,7 +231,35 @@ public class InGameUI : BaseMenu
             if (btn.transform is RectTransform rt)
             {
                 rt.anchoredPosition3D = Vector3.zero;
-                rt.sizeDelta = new Vector2(111f, 26f);
+                // Keep the authored two-column category arrangement, enlarging only
+                // its cells and preserving equal horizontal/vertical spacing.
+                if (Application.isMobilePlatform && IOSDisplayAdapter.UsesStretch
+                    && IOSDisplayAdapter.ViewportSize.x > IOSDisplayAdapter.ViewportSize.y)
+                {
+                    const float categoryWidth = 150f;
+                    const float categoryHeight = 32f;
+                    const float categoryGap = 8f;
+                    var grid = showCardLayout.GetComponent<GridLayoutGroup>();
+                    if (grid != null)
+                    {
+                        grid.startCorner = GridLayoutGroup.Corner.UpperLeft;
+                        grid.startAxis = GridLayoutGroup.Axis.Horizontal;
+                        grid.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
+                        grid.constraintCount = 2;
+                        grid.cellSize = new Vector2(categoryWidth, categoryHeight);
+                        grid.spacing = new Vector2(categoryGap, categoryGap);
+                        var containerRect = showCardLayout as RectTransform;
+                        if (containerRect != null)
+                        {
+                            int rows = Mathf.Max(1, Mathf.CeilToInt(grid.transform.childCount / 2f));
+                            containerRect.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal,
+                                categoryWidth * 2f + categoryGap);
+                            containerRect.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical,
+                                rows * categoryHeight + Mathf.Max(0, rows - 1) * categoryGap);
+                        }
+                    }
+                }
+                UISafeAreaAdapter.EnsureTouchTarget(btn.HitGraphic);
             }
         }
         return btn;

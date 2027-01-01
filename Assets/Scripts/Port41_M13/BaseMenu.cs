@@ -176,6 +176,8 @@ public class BaseMenu : MonoBehaviour
         menu.menuBelow = this;
         Round17MenuBindings.BindLegacy(menu, prefab.name);
         menu.gameObject.SetActive(true);
+        // A newly opened modal must be the top sibling of the shared UI parent.
+        menu.transform.SetAsLastSibling();
         OnHide();
         gameObject.SetActive(false);
         return menu;

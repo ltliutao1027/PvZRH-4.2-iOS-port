@@ -180,18 +180,24 @@ public sealed class BoardViewportController : MonoBehaviour
         screenSafeArea.height *= safeHeightScale;
         float width = Mathf.Max(pixelBounds.width, 1f);
         float height = Mathf.Max(pixelBounds.height, 1f);
+        float worldAspect = IOSDisplayAdapter.UsesStretch
+            ? IOSDisplayAdapter.TargetAspect : width / height;
         Rect safe = Rect.MinMaxRect(Mathf.Max(pixelBounds.xMin, screenSafeArea.xMin),
             Mathf.Max(pixelBounds.yMin, screenSafeArea.yMin),
             Mathf.Min(pixelBounds.xMax, screenSafeArea.xMax), Mathf.Min(pixelBounds.yMax, screenSafeArea.yMax));
         if (safe.width <= 0f || safe.height <= 0f) safe = pixelBounds;
 
         float visibleHeightFraction = Mathf.Max(safe.height, 1f) / height;
+        float safeWidthFraction = Mathf.Max(safe.width, 1f) / width;
         float halfHeight = Mathf.Max(minimumHalfHeight, boardBounds.height / (2f * visibleHeightFraction));
         if (!horizontalPan)
-            halfHeight = Mathf.Max(halfHeight, boardBounds.width * height / (2f * Mathf.Max(safe.width, 1f)));
+            halfHeight = Mathf.Max(halfHeight, boardBounds.width / (2f * worldAspect * safeWidthFraction));
 
         float worldHeight = 2f * halfHeight;
-        float worldWidth = worldHeight * width / height;
+        // World-space coverage must follow the camera's authored projection aspect,
+        // not the physical pixel aspect. The final projection stretches those world
+        // coordinates across the complete pixelRect.
+        float worldWidth = worldHeight * worldAspect;
         float xOffset = ((safe.center.x - pixelBounds.xMin) / width - 0.5f) * worldWidth;
         float yOffset = ((safe.center.y - pixelBounds.yMin) / height - 0.5f) * worldHeight;
         float centerX = boardBounds.center.x - xOffset;
@@ -299,7 +305,8 @@ public sealed class BoardViewportController : MonoBehaviour
         // Billiard's table collision area extends past the lawn artwork.
         bool fitsLawnArtwork = UsesStandardBattleFrame(board) || board.SceneLayout.Type == SceneType.BilliardBallDay;
         var nextLayout = rhythmStage
-            ? new Layout(7f, -1f, new Vector2(6f, 6f), 14f * pixels.width / Mathf.Max(1f, pixels.height))
+            ? new Layout(7f, -1f, new Vector2(6f, 6f), 14f * (IOSDisplayAdapter.UsesStretch
+                ? IOSDisplayAdapter.TargetAspect : pixels.width / Mathf.Max(1f, pixels.height)))
             : letterbox && fitsLawnArtwork
             ? new Layout(IOSDisplayAdapter.BattleOrthoSize, 0f, Vector2.one * StandardBattleCenterX,
                 2f * IOSDisplayAdapter.BattleOrthoSize * IOSDisplayAdapter.TargetAspect)

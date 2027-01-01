@@ -115,6 +115,40 @@ public class SeedLibrary : MonoBehaviour
             EnsureTowerCards();
             ShowCards(TowerCardGroup);
         }
+
+        ApplyMobileLandscapeSelectionLayout();
+    }
+
+    private void ApplyMobileLandscapeSelectionLayout()
+    {
+        if (!Application.isMobilePlatform || !IOSDisplayAdapter.UsesStretch
+            || IOSDisplayAdapter.ViewportSize.x <= IOSDisplayAdapter.ViewportSize.y)
+            return;
+
+        // SeedLibrary.cs lives on the "Grid" child. The actual frame and all
+        // selection UI elements are children of its parent named "SeedLibrary".
+        // Scale that complete panel uniformly: this enlarges the frame, title,
+        // card grid and buttons together while preserving every authored child
+        // anchor, pivot, position, spacing and the original panel aspect ratio.
+        var panel = transform.parent as RectTransform;
+        if (panel == null || panel.name != "SeedLibrary") return;
+
+        var canvas = panel.GetComponentInParent<Canvas>();
+        float canvasScale = canvas != null ? Mathf.Max(0.0001f, canvas.scaleFactor) : 1f;
+        Vector2 viewport = IOSDisplayAdapter.ViewportSize;
+        Vector2 panelSize = panel.rect.size;
+        Vector3 currentScale = panel.lossyScale;
+        float renderedWidth = panelSize.x * Mathf.Abs(currentScale.x) * canvasScale;
+        float renderedHeight = panelSize.y * Mathf.Abs(currentScale.y) * canvasScale;
+        if (renderedWidth <= 0f || renderedHeight <= 0f) return;
+
+        // Keep the whole panel in the left-side selection area while allowing
+        // it to use most of the available height. The single scale factor keeps
+        // the authored 465:513 width/height ratio unchanged on every device.
+        float fitByWidth = viewport.x * 0.50f / renderedWidth;
+        float fitByHeight = viewport.y * 0.92f / renderedHeight;
+        float uniformScale = Mathf.Clamp(Mathf.Min(fitByWidth, fitByHeight), 1f, 1.35f);
+        panel.localScale = panel.localScale * uniformScale;
     }
 
     private void OnDestroy()
@@ -403,6 +437,72 @@ public class SeedLibrary : MonoBehaviour
         }
     }
 
+    private void RefreshSavedGroupLayout(Transform groupLayout, UIButton newestGroup)
+    {
+        if (groupLayout == null || !(groupLayout is RectTransform groupRect)) return;
+
+        // Do not let a GridLayoutGroup and our explicit positions compete. The old
+        // grid treated the save action as another card and pushed the ninth deck
+        // button into an extra row, instead of giving it the dedicated top row.
+        var grid = groupLayout.GetComponent<GridLayoutGroup>();
+        if (grid != null) grid.enabled = false;
+
+        var groups = savedGroupPairs.Keys
+            .Where(button => button != null && button.transform.parent == groupLayout)
+            .OrderBy(button => button.transform.GetSiblingIndex())
+            .ToList();
+        if (groups.Count == 0) return;
+
+        const float cellWidth = 150f;
+        const float cellHeight = 32f;
+        const float gap = 8f;
+        const float fullWidth = cellWidth * 2f + gap;
+        bool hasDedicatedNewestRow = groups.Count >= 9 && newestGroup != null
+            && groups.Contains(newestGroup);
+
+        var saveAction = groupLayout.Find("SaveCardGroup");
+        if (saveAction != null) saveAction.SetAsLastSibling();
+
+        int gridCount = hasDedicatedNewestRow ? groups.Count - 1 : groups.Count;
+        int gridRows = Mathf.Max(1, Mathf.CeilToInt(gridCount / 2f));
+        int rowOffset = hasDedicatedNewestRow ? 1 : 0;
+
+        groupRect.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, fullWidth);
+        int totalRows = rowOffset + gridRows + (saveAction != null ? 1 : 0);
+        groupRect.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical,
+            totalRows * cellHeight + Mathf.Max(0, totalRows - 1) * gap);
+
+        void Place(Transform item, float x, float y, float width)
+        {
+            if (!(item is RectTransform rect)) return;
+            rect.anchorMin = rect.anchorMax = new Vector2(0f, 1f);
+            rect.pivot = new Vector2(0f, 1f);
+            rect.localScale = Vector3.one;
+            rect.sizeDelta = new Vector2(width, cellHeight);
+            rect.anchoredPosition = new Vector2(x, y);
+        }
+
+        if (hasDedicatedNewestRow)
+        {
+            Place(newestGroup.transform, 0f, 0f, fullWidth);
+            groups.Remove(newestGroup);
+        }
+
+        for (int i = 0; i < groups.Count; i++)
+        {
+            int row = i / 2 + rowOffset;
+            int column = i % 2;
+            Place(groups[i].transform, column * (cellWidth + gap),
+                -(row * (cellHeight + gap)), cellWidth);
+        }
+
+        if (saveAction != null)
+        {
+            int saveRow = rowOffset + gridRows;
+            Place(saveAction, 0f, -(saveRow * (cellHeight + gap)), fullWidth);
+        }
+    }
+
     private void EnsureTowerCards()
     {
         if (cardPagesContainer == null) return;
@@ -450,6 +550,11 @@ private void RegisterGroupButton(string name, SavedCardGroup group)
         var btn = ui != null ? (ui.GetButtonSelectGroup(name, name) ?? ui.GetButtonToShowPlant(name, name)) : null;
         if (btn == null) return;
         savedGroupPairs[btn] = group;
+        var groupLayout = btn.transform.parent;
+        bool mobileLandscape = Application.isMobilePlatform && IOSDisplayAdapter.UsesStretch
+            && IOSDisplayAdapter.ViewportSize.x > IOSDisplayAdapter.ViewportSize.y;
+        if (mobileLandscape && groupLayout != null)
+            RefreshSavedGroupLayout(groupLayout, btn);
         var hit = btn.HitGraphic;
         if (hit != null)
         {
@@ -552,8 +657,13 @@ public void RemoveCardGroup(UIButton groupButton)
             savedGroupPairs.Remove(groupButton);
             SaveInfo.Instance?.SavePlayerData();
         }
+        var groupLayout = groupButton.transform.parent;
         if (Application.isPlaying) Destroy(groupButton.gameObject);
         else DestroyImmediate(groupButton.gameObject);
+        bool mobileLandscape = Application.isMobilePlatform && IOSDisplayAdapter.UsesStretch
+            && IOSDisplayAdapter.ViewportSize.x > IOSDisplayAdapter.ViewportSize.y;
+        if (mobileLandscape && groupLayout != null)
+            RefreshSavedGroupLayout(groupLayout, null);
     }
     public void SaveCardGroup()
     {

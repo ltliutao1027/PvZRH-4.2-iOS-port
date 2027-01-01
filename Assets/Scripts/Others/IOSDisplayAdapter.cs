@@ -4,7 +4,7 @@ using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 /// <summary>
-/// Presents the authored widescreen game inside the display's safe area.
+/// Presents the authored 16:9 game frame across the device's full display.
 /// </summary>
 public class IOSDisplayAdapter : MonoBehaviour
 {
@@ -136,6 +136,13 @@ public class IOSDisplayAdapter : MonoBehaviour
 #endif
 		}
 	}
+
+	/// <summary>
+	/// Uses the authored 16:9 camera frustum across the entire physical viewport.
+	/// The device viewport is allowed to have any aspect ratio; projection and input
+	/// both use the same camera matrix, so the complete authored frame is stretched.
+	/// </summary>
+	public static bool UsesStretch => !UsesLetterbox;
 
 	public static Rect SafeArea
 	{
@@ -317,26 +324,26 @@ public class IOSDisplayAdapter : MonoBehaviour
 		}
 
 		if (clearCamera != null) clearCamera.enabled = false;
-		if (lastUsesLetterbox && view != null)
+		if (view != null)
 		{
 			view.rect = FullViewport;
-			view.ResetAspect();
+			if (lastUsesLetterbox)
+				view.ResetAspect();
+
+			// Keep the authored 16:9 world frame, but map it onto the complete
+			// device pixelRect. Camera.ScreenPointToRay and WorldToScreenPoint
+			// automatically use this same projection for inverse input mapping.
+			view.aspect = TargetAspect;
+			if (view.orthographic &&
+				(!view.TryGetComponent<BoardViewportController>(out var boardViewport) || !boardViewport.IsTrackingLayout))
+				view.orthographicSize = BaseOrthoSize;
 		}
 
-		float aspect = (float)ViewportSize.x / ViewportSize.y;
-		bool isNarrowerThan16By9 = aspect < (TargetAspect - 0.02f);
-
-		if (view != null && view.orthographic &&
-			(!view.TryGetComponent<BoardViewportController>(out var boardViewport) || !boardViewport.IsTrackingLayout))
-		{
-			view.orthographicSize = isNarrowerThan16By9
-				? BaseOrthoSize * (TargetAspect / aspect)
-				: BaseOrthoSize;
-		}
-
-		float match = isNarrowerThan16By9 ? 0f : 1f;
-		SetCanvasMatch(GameAPP.canvas, match);
-		SetCanvasMatch(GameAPP.canvasUp, match);
+		// Both gameplay canvases are ScreenSpaceCamera and share this camera.
+		// Height matching preserves the authored 1920x1080 layout before the
+		// camera projection stretches it to the actual device viewport.
+		SetCanvasMatch(GameAPP.canvas, 1f);
+		SetCanvasMatch(GameAPP.canvasUp, 1f);
 	}
 
 	private void SetClearCamera(Camera view)

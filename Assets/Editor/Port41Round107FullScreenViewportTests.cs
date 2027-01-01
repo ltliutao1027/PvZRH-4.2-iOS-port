@@ -13,6 +13,9 @@ public static class Port41Round107FullScreenViewportTests
         VerifyBoardCoverage(new Vector2Int(2048, 1536), new Rect(0, 0, 2048, 1536), "iPad 4:3");
         VerifyBoardCoverage(new Vector2Int(2732, 2048), new Rect(0, 0, 2732, 2048), "large iPad 4:3");
         VerifyBoardCoverage(new Vector2Int(2560, 1080), new Rect(0, 0, 2560, 1080), "wide display");
+        VerifyStretchProjection(new Vector2Int(2796, 1290), "iPhone 15 Pro Max");
+        VerifyStretchProjection(new Vector2Int(2048, 1536), "iPad 4:3");
+        VerifyStretchProjection(new Vector2Int(2868, 1320), "future iPhone Pro Max");
         VerifySafeInsetCoverage(new Vector2Int(2532, 1170), "iPhone safe insets");
         VerifySafeInsetCoverage(new Vector2Int(2796, 1290), "iPhone 15 Pro Max safe insets");
         VerifySafeInsetCoverage(new Vector2Int(2868, 1320), "iPhone 16/17/18 Pro Max safe insets");
@@ -28,6 +31,19 @@ public static class Port41Round107FullScreenViewportTests
         VerifyAutoChessPresentation(new Vector2Int(2796, 1290), "iPhone 15 Pro Max AutoChess");
         VerifyAutoChessPresentation(new Vector2Int(2868, 1320), "iPhone 16/17/18 Pro Max AutoChess");
         Debug.Log("[E107 PASS] Full-screen board coverage and pan limits across phone, iPad and wide viewports.");
+    }
+
+    private static void VerifyStretchProjection(Vector2Int size, string label)
+    {
+        if (!IOSDisplayAdapter.UsesStretch) return;
+        var pixels = new Rect(0, 0, size.x, size.y);
+        var safe = new Rect(0, 0, size.x, size.y);
+        var presentation = new Rect(-18f, -2.5f, 36f, 5f);
+        var layout = BoardViewportController.ComputeFullScreenLayout(
+            presentation, pixels, safe, true, SceneType.Day);
+        float actualLogicalAspect = layout.WorldWidth / (2f * layout.HalfHeight);
+        Require(Mathf.Abs(actualLogicalAspect - IOSDisplayAdapter.TargetAspect) < .001f,
+            $"E107 {label} keeps a 16:9 logical camera frame while filling its physical viewport.");
     }
 
     private static void VerifyBoardCoverage(Vector2Int size, Rect safe, string label)

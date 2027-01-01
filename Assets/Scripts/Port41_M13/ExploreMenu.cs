@@ -101,13 +101,23 @@ public class ExploreMenu : BaseMenu
         if (sampleWindow != null) sampleWindow.gameObject.SetActive(false);
         transform.Find("Levels/SampleLevel")?.gameObject.SetActive(false);
         base.Awake();
-        for (int i = 0; i < transform.childCount; i++)
+        // Apply the footer correction only to the stretched mobile landscape layout.
+        if (Application.isMobilePlatform && IOSDisplayAdapter.UsesStretch
+            && IOSDisplayAdapter.ViewportSize.x > IOSDisplayAdapter.ViewportSize.y)
         {
-            if (transform.GetChild(i) is RectTransform childRt && childRt.anchoredPosition.y < -400f)
+            // Raise the shared footer row enough to keep the captions inside the viewport;
+            // keep all four actions aligned and preserve their authored 250x60 dimensions.
+            foreach (string buttonName in new[] { "Goback", "RandomLevel", "EditMode", "Back" })
+        {
+            // "Back" is also the name of the full-screen background in this prefab.
+            // Only move the actual tagged button, never the background panel.
+            for (int i = 0; i < transform.childCount; i++)
             {
-                bool hasHint = childRt.name == "RandomLevel" || childRt.name == "EditMode";
-                childRt.anchoredPosition = new Vector2(childRt.anchoredPosition.x, hasHint ? -426f : -462f);
-                childRt.sizeDelta = new Vector2(childRt.sizeDelta.x, hasHint ? 48f : 52f);
+                Transform child = transform.GetChild(i);
+                if (child.name != buttonName || !child.CompareTag("button")
+                    || !(child is RectTransform buttonRect)) continue;
+                buttonRect.anchoredPosition = new Vector2(buttonRect.anchoredPosition.x, -380f);
+                break;
             }
         }
         foreach (string hintPath in new[] { "RandomLevel/Text (TMP)", "EditMode/Text (TMP)" })
@@ -115,7 +125,8 @@ public class ExploreMenu : BaseMenu
             var hint = transform.Find(hintPath) as RectTransform;
             if (hint != null)
             {
-                hint.anchoredPosition = new Vector2(0f, -46f);
+                // Place the explanatory caption below its own button with a clear gap.
+                hint.anchoredPosition = new Vector2(0f, -52f);
                 hint.sizeDelta = new Vector2(440f, 30f);
                 foreach (var tmp in hint.GetComponentsInChildren<TextMeshProUGUI>(true))
                 {
@@ -133,6 +144,7 @@ public class ExploreMenu : BaseMenu
                     }
                 }
             }
+        }
         }
         ExploreDataManager.LoadData();
         MixData.InitMixData();

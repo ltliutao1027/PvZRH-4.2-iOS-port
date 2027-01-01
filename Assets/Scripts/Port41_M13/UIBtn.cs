@@ -101,7 +101,26 @@ public class UIBtn : MonoBehaviour
         rectTransform = GetComponent<RectTransform>();
         image = GetComponent<Image>();
         if (image != null) originSprite = image.sprite;
-        if (rectTransform != null) originPosition = rectTransform.anchoredPosition;
+        if (rectTransform != null)
+        {
+            FitMobileNavigationControl();
+            originPosition = rectTransform.anchoredPosition;
+        }
+    }
+
+    // Page navigation and return controls are authored at desktop pixel sizes.
+    // Enlarge only these edge controls on a phone; leave dense card grids untouched.
+    private void FitMobileNavigationControl()
+    {
+        if (!(this is BackToIndex) && !(this is PageBtn)) return;
+        if (!Application.isMobilePlatform || !IOSDisplayAdapter.UsesStretch) return;
+
+        Vector2Int viewport = IOSDisplayAdapter.ViewportSize;
+        if (viewport.x <= viewport.y) return;
+
+        // Preserve the authored visual footprint and position. Only enlarge the
+        // independent hit target so navigation remains easy to tap on phones.
+        UISafeAreaAdapter.EnsureTouchTarget(image != null ? image : GetComponent<Graphic>());
     }
     private void OnMouseDown()
     {

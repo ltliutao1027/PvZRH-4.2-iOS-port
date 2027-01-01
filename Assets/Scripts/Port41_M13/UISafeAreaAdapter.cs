@@ -25,6 +25,7 @@ public sealed class UISafeAreaAdapter : MonoBehaviour, ICanvasRaycastFilter
     private bool hasLayout;
     private bool wasAnimatingEntrance;
     private bool hasHitGeometry;
+    private float nextMobileControlScan;
     private bool fitInteractiveGeometry = true;
     private RectTransform menuBackdrop;
     private float menuBackdropAspect;
@@ -109,7 +110,19 @@ public sealed class UISafeAreaAdapter : MonoBehaviour, ICanvasRaycastFilter
         if (canvas == null) return;
         float scale = canvas.rootCanvas.scaleFactor;
         if (hasHitGeometry && Mathf.Approximately(hitTestScale, scale)
-            && hitTestResolution == new Vector2(IOSDisplayAdapter.ViewportSize.x, IOSDisplayAdapter.ViewportSize.y)) return;
+            && hitTestResolution == new Vector2(IOSDisplayAdapter.ViewportSize.x, IOSDisplayAdapter.ViewportSize.y))
+        {
+            // Some pages create nested controls asynchronously; the root's
+            // OnTransformChildrenChanged cannot observe every descendant change.
+            // Refresh hit areas at a low cadence for controls created after page activation.
+            if (Application.isMobilePlatform && IOSDisplayAdapter.UsesStretch
+                && Time.unscaledTime >= nextMobileControlScan)
+            {
+                nextMobileControlScan = Time.unscaledTime + 1f;
+                RefreshHitTargets();
+            }
+            return;
+        }
 
         hasHitGeometry = true;
         hitTestScale = scale;
@@ -143,6 +156,9 @@ public sealed class UISafeAreaAdapter : MonoBehaviour, ICanvasRaycastFilter
             }
             EnsureTouchTarget(graphic);
         }
+
+        // Preserve authored visuals; EnsureTouchTarget above expands hit areas only.
+        nextMobileControlScan = Time.unscaledTime + 1f;
     }
 
     private void OnTransformParentChanged()
@@ -165,7 +181,16 @@ public sealed class UISafeAreaAdapter : MonoBehaviour, ICanvasRaycastFilter
         InvalidateLayout();
     }
 
-    private void Refresh() => ApplyViewport(IOSDisplayAdapter.SafeArea, IOSDisplayAdapter.ViewportSize.x, IOSDisplayAdapter.ViewportSize.y, true);
+    private void Refresh()
+    {
+        // In global-stretch mode the authored UI is already transformed by the
+        // shared ScreenSpaceCamera projection. Per-page safe-area fitting would
+        // apply a second, conflicting scale and recreate the tiny-menu/edge-fill
+        // regressions this mode is intended to remove. Keep hit-target refresh in
+        // LateUpdate, but leave the authored RectTransform hierarchy untouched.
+        if (IOSDisplayAdapter.UsesStretch) return;
+        ApplyViewport(IOSDisplayAdapter.SafeArea, IOSDisplayAdapter.ViewportSize.x, IOSDisplayAdapter.ViewportSize.y, true);
+    }
 
     // Synthetic viewport arguments let geometry be verified without changing Screen or a device.
     public bool ApplyViewport(Rect safeArea, int width, int height) => ApplyViewport(safeArea, width, height, false);

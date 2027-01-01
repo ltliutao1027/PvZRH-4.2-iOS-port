@@ -79,6 +79,7 @@ public class MainMenu : BaseMenu
     protected override void Awake()
     {
         base.Awake();
+        FitMobileTitleUtilityButtons();
         GameAPP.TravelMenu = IsTravelTitle;
         if (toNewPvz == null) return;
         toNewPvz.clickEvent ??= new UnityEvent();
@@ -89,6 +90,41 @@ public class MainMenu : BaseMenu
     {
         GameAPP.TravelMenu = IsTravelTitle;
         GetComponent<UISafeAreaAdapter>()?.InvalidateLayout();
+    }
+
+
+    private void FitMobileTitleUtilityButtons()
+    {
+        if (!Application.isMobilePlatform || !IOSDisplayAdapter.UsesStretch
+            || IOSDisplayAdapter.ViewportSize.x <= IOSDisplayAdapter.ViewportSize.y)
+            return;
+
+        // Give the two title utility buttons the same modestly larger visual
+        // size and matching hit targets, with a consistent vertical gap.
+        var update = transform.Find("Grave/UpdateInfoButton") as RectTransform;
+        var settings = transform.Find("Grave/OptionButton") as RectTransform;
+        if (update == null || settings == null) return;
+
+        settings.anchorMin = update.anchorMin;
+        settings.anchorMax = update.anchorMax;
+        update.sizeDelta = new Vector2(140f, 58f);
+        settings.sizeDelta = new Vector2(140f, 58f);
+        update.anchoredPosition = new Vector2(355f, -155f);
+        settings.anchoredPosition = new Vector2(355f, -220f);
+        foreach (var target in new[] { update, settings })
+        {
+            // These title controls also use BoxCollider2D for pointer input;
+            // keep the physics hit area exactly in step with the enlarged art.
+            var hitCollider = target.GetComponent<BoxCollider2D>();
+            if (hitCollider != null)
+            {
+                hitCollider.size = target.rect.size;
+                hitCollider.offset = target.rect.center;
+            }
+            var graphic = target.GetComponent<Graphic>();
+            if (graphic == null) graphic = target.GetComponentInChildren<Graphic>(true);
+            UISafeAreaAdapter.EnsureTouchTarget(graphic);
+        }
     }
 
     private void AnimOver()
