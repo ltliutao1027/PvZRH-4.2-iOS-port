@@ -84,12 +84,34 @@ namespace ZenGarden
         protected override void Awake()
         {
             base.Awake();
+            MarkCompactYellowButtons();
             Instance = this;
             if (Application.isPlaying && Camera.main != null && session == null)
             {
                 session = GardenTouchSession.Attach(this, GardenTouchScene.Zen);
                 EnterPage(currentPage);
                 if (coinText != null && session?.ZenProgress != null) coinText.text = session.ZenProgress.coinCount.ToString();
+            }
+        }
+
+        private void MarkCompactYellowButtons()
+        {
+            // These nine GardenUI controls share the same authored yellow-outline
+            // button sprite and 125x52 layout. The two 60x60 page arrows are excluded.
+            string[] compactButtonNames =
+            {
+                "BackToMenu", "TurnPage", "Store", "Store2", "ExitStore",
+                "RefreshStore", "Help", "GardenBattle", "SwitchScene"
+            };
+
+            var compactButtonSet = new HashSet<string>(compactButtonNames);
+            foreach (var button in GetComponentsInChildren<UIButton>(true))
+            {
+                if (button != null && compactButtonSet.Contains(button.gameObject.name)
+                    && button.GetComponent<CompactYellowButtonTouchTarget>() == null)
+                {
+                    button.gameObject.AddComponent<CompactYellowButtonTouchTarget>();
+                }
             }
         }
         public override void BackToMainMenu() => PopMenu();
