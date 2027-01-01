@@ -125,66 +125,65 @@ public class SeedLibrary : MonoBehaviour
             || IOSDisplayAdapter.ViewportSize.x <= IOSDisplayAdapter.ViewportSize.y)
             return;
 
-        // The SeedLibrary image is the visible card-selection frame. Widen that
-        // frame while keeping the 9-column card grid anchored at its left edge.
-        var panel = transform.parent as RectTransform;
+        // SeedLibrary itself is the visible wooden frame. Bottom is the HUD
+        // parent and must not be resized as part of this layout.
+        var panel = transform as RectTransform;
         if (panel == null) return;
 
         const float oldPanelWidth = 465f;
         const float panelWidth = 810f;
+        const float oldPanelHeight = 513f;
         const float panelHeight = 530f;
+        float widthDelta = panelWidth - oldPanelWidth;
+        float heightDelta = panelHeight - oldPanelHeight;
+
         panel.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, panelWidth);
         panel.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, panelHeight);
 
-        var bottom = panel.parent as RectTransform;
-        if (bottom != null)
-            bottom.anchoredPosition = new Vector2(bottom.anchoredPosition.x, -864f);
+        // Move the whole card-selection panel upward, without moving the HUD.
+        if (panel.parent is RectTransform bottom)
+            bottom.anchoredPosition = new Vector2(bottom.anchoredPosition.x, -820f);
 
-        var gridRoot = transform as RectTransform;
-        if (gridRoot != null)
-        {
-            // Preserve the card grid's existing left/top placement as its parent grows.
+        // Keep the 9-column card grid at the same absolute left/top position.
+        if (panel.Find("Grid") is RectTransform gridRoot)
             gridRoot.anchoredPosition = new Vector2(
-                -190f - (panelWidth - oldPanelWidth) * 0.5f,
-                -10f - (panelHeight - 513f) * 0.5f);
-        }
-
-        // Keep the title and the three original left-panel actions in place;
-        // center-anchored children would otherwise drift when the panel widens.
-        PlaceLeft("Title", 167f, 44f, 100f, 100f);
-        PlaceLeft("ReselectCard", 150f, -210f, 111f, 26f);
-        PlaceLeft("LookAlmanac", -150f, -210f, 111f, 26f);
-        PlaceLeft("StartGameButton", 0f, -210f, 156f, 42f);
+                -190f - widthDelta * 0.5f,
+                -10f - heightDelta * 0.5f);
 
         void PlaceLeft(string path, float oldX, float oldY, float width, float height)
         {
-            var target = panel.Find(path) as RectTransform;
-            if (target == null) return;
-            target.anchorMin = new Vector2(0.5f, 0.5f);
-            target.anchorMax = new Vector2(0.5f, 0.5f);
+            if (!(panel.Find(path) is RectTransform target)) return;
+            target.anchorMin = target.anchorMax = new Vector2(0.5f, 0.5f);
             target.sizeDelta = new Vector2(width, height);
             target.anchoredPosition = new Vector2(
-                oldX - (panelWidth - oldPanelWidth) * 0.5f,
-                oldY - (panelHeight - 513f) * 0.5f);
+                oldX - widthDelta * 0.5f,
+                oldY - heightDelta * 0.5f);
         }
 
-        void Place(string path, float centerX, float centerY, float width = 150f, float height = 40f)
+        void Place(string path, float absoluteX, float absoluteY, float width = 150f, float height = 40f)
         {
-            var target = panel.Find(path) as RectTransform;
-            if (target == null) return;
-            target.anchorMin = new Vector2(0.5f, 0.5f);
-            target.anchorMax = new Vector2(0.5f, 0.5f);
+            if (!(panel.Find(path) is RectTransform target)) return;
+            target.anchorMin = target.anchorMax = new Vector2(0.5f, 0.5f);
             target.sizeDelta = new Vector2(width, height);
-            target.anchoredPosition = new Vector2(centerX - panelWidth * 0.5f,
-                centerY - panelHeight * 0.5f);
+            target.anchoredPosition = new Vector2(
+                absoluteX - panelWidth * 0.5f,
+                absoluteY - panelHeight * 0.5f);
         }
 
-        // Two aligned columns in the dedicated right-hand area.
-        Place("ShowCardLayout", 985f, 210f, 150f, 190f);
-        Place("CustomCards", 1165f, 290f, 150f, 40f);
-        Place("ShowLawn", 1165f, 130f);
-        Place("LookZombieInfo", 1165f, 50f);
-        Place("LookTravelBuff", 985f, 10f);
+        // Left-side card actions retain their authored absolute positions;
+        // their visual sizes grow modestly to match the enlarged frame.
+        PlaceLeft("Title", 167f, 44f, 100f, 100f);
+        PlaceLeft("ReselectCard", 150f, -210f, 130f, 32f);
+        PlaceLeft("LookAlmanac", -150f, -210f, 130f, 32f);
+        PlaceLeft("StartGameButton", 0f, -210f, 170f, 44f);
+
+        // Right-hand controls use two tidy columns. Their absolute screen
+        // positions are preserved as the frame grows, with a small upward shift.
+        Place("ShowCardLayout", 985f, 240f, 150f, 190f);
+        Place("CustomCards", 1165f, 320f, 150f, 40f);
+        Place("ShowLawn", 1165f, 160f);
+        Place("LookZombieInfo", 1165f, 80f);
+        Place("LookTravelBuff", 985f, 40f);
 
         var categoryGrid = panel.Find("ShowCardLayout")?.GetComponent<GridLayoutGroup>();
         if (categoryGrid != null)
@@ -204,17 +203,17 @@ public class SeedLibrary : MonoBehaviour
             savedGroups.spacing = new Vector2(0f, 8f);
         }
 
-        // Page navigation is moved out of the narrow card-grid carrier so it
-        // can align with the right-hand controls without moving the card grid.
+        // Move page navigation out of the narrow card-grid carrier and into
+        // the shared right-side layout, keeping a consistent two-column rhythm.
         if (lastPage != null)
         {
             lastPage.transform.SetParent(panel, false);
-            Place("LastPage", 985f, 50f);
+            Place("LastPage", 985f, 80f);
         }
         if (nextPage != null)
         {
             nextPage.transform.SetParent(panel, false);
-            Place("NextPage", 1165f, 210f);
+            Place("NextPage", 1165f, 240f);
         }
     }
 
