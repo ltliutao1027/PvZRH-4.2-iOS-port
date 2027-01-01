@@ -106,7 +106,7 @@ public class ExploreMenu : BaseMenu
         foreach (string buttonName in new[] { "Goback", "RandomLevel", "EditMode", "Back" })
         {
             if (transform.Find(buttonName) is RectTransform buttonRect)
-                buttonRect.anchoredPosition = new Vector2(buttonRect.anchoredPosition.x, -462f);
+                buttonRect.anchoredPosition = new Vector2(buttonRect.anchoredPosition.x, -490f);
         }
         foreach (string hintPath in new[] { "RandomLevel/Text (TMP)", "EditMode/Text (TMP)" })
         {
