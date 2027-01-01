@@ -121,9 +121,8 @@ public class MainMenu : BaseMenu
                 hitCollider.size = target.rect.size;
                 hitCollider.offset = target.rect.center;
             }
-            var graphic = target.GetComponent<Graphic>();
-            if (graphic == null) graphic = target.GetComponentInChildren<Graphic>(true);
-            UISafeAreaAdapter.EnsureTouchTarget(graphic);
+            // UISafeAreaAdapter refreshes hit geometry after the final page layout
+            // has been applied in LateUpdate; do not calculate it during Awake.
         }
     }
 
