@@ -59,6 +59,12 @@ public class LoseMenu : BaseMenu
         base.Awake();
         foreach (var old in GetComponentsInChildren<LoseMenuBtn>(true))
         {
+            if (old.gameObject.name == "TryAgain"
+                && old.GetComponent<CompactYellowButtonTouchTarget>() == null)
+            {
+                old.gameObject.AddComponent<CompactYellowButtonTouchTarget>();
+            }
+
             old.enabled = false;
             Round17MenuBindings.Bind(old.gameObject, old.Activate);
         }
