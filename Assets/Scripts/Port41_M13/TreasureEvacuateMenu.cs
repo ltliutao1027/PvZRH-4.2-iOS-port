@@ -54,9 +54,29 @@ public class TreasureEvacuateMenu : BaseMenu
     public List<TextMeshProUGUI> eva2Text = new List<TextMeshProUGUI>();
     public TaskType taskType2;
 
+    protected override void Awake()
+    {
+        base.Awake();
+        MarkCompactYellowButtons();
+    }
+
     public TreasureEvacuateMenu()
     {
     }
+    private void MarkCompactYellowButtons()
+    {
+        string[] compactButtonNames = { "EvacuateOption1", "EvacuateOption2", "Cancel" };
+        var compactButtonSet = new HashSet<string>(compactButtonNames);
+        foreach (var button in GetComponentsInChildren<UIButton>(true))
+        {
+            if (button != null && compactButtonSet.Contains(button.gameObject.name)
+                && button.GetComponent<CompactYellowButtonTouchTarget>() == null)
+            {
+                button.gameObject.AddComponent<CompactYellowButtonTouchTarget>();
+            }
+        }
+    }
+
     private float previousTimeScale;
     private int previousStatus;
     private bool paused;

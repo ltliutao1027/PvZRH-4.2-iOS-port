@@ -34,8 +34,23 @@ public class TravelBuffMenu : BaseMenu
     protected override void Awake()
     {
         base.Awake();
+        MarkCompactYellowButtons();
         windows = GetComponentsInChildren<TravelBuffOptionButton>(true);
         Render();
+    }
+
+    private void MarkCompactYellowButtons()
+    {
+        string[] compactButtonNames = { "Quit", "LookBuff" };
+        var compactButtonSet = new HashSet<string>(compactButtonNames);
+        foreach (var button in GetComponentsInChildren<UIButton>(true))
+        {
+            if (button != null && compactButtonSet.Contains(button.gameObject.name)
+                && button.GetComponent<CompactYellowButtonTouchTarget>() == null)
+            {
+                button.gameObject.AddComponent<CompactYellowButtonTouchTarget>();
+            }
+        }
     }
 
     public void SetOptions(IEnumerable<MultipleChoiceMenu3.Option> source)
