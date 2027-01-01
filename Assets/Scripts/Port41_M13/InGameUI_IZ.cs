@@ -195,11 +195,11 @@ public class InGameUI_IZ : BaseMenu
         if (seedBank == null) seedBank = transform.Find("SeedBank")?.gameObject;
         float bankScale = Mathf.Clamp((hudSize.x - 284f) / 810f, .5f, 1.6f);
         InGameHudControls.Pin(seedBank, transform, new Vector2(0, 1), new Vector2(8, -10), bankScale);
-        InGameHudControls.Pin(shovel, transform, Vector2.one, new Vector2(-106, -76));
-        InGameHudControls.Pin(glove, transform, Vector2.one, new Vector2(-12, -76));
-        InGameHudControls.Pin(pauseButton, transform, Vector2.one, new Vector2(-12, -10));
+        InGameHudControls.Pin(shovel, transform, Vector2.one, new Vector2(-116, -82), 1.16f);
+        InGameHudControls.Pin(glove, transform, Vector2.one, new Vector2(-20, -82), 1.16f);
+        InGameHudControls.Pin(pauseButton, transform, Vector2.one, new Vector2(-20, -16), 1.16f);
         InGameHudControls.Pin(zombieCardButton != null ? zombieCardButton.gameObject : null,
-            transform, Vector2.one, new Vector2(-150, -10));
+            transform, Vector2.one, new Vector2(-164, -16), 1.16f);
     }
 
     private static void StyleStoneLabel(GameObject control)
