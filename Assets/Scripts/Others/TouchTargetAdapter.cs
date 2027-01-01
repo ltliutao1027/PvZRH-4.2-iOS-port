@@ -47,7 +47,7 @@ public static class TouchTargetAdapter
         graphic.raycastPadding = new Vector4(-x, -y, -x, -y);
     }
 
-    private static bool IsBottomEdgeControl(Graphic graphic)
+    internal static bool IsBottomEdgeControl(Graphic graphic)
     {
         if (graphic == null || graphic.canvas == null) return false;
         Canvas canvas = graphic.canvas.rootCanvas;
