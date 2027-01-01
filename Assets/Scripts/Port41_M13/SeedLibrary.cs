@@ -586,11 +586,11 @@ private void RegisterGroupButton(string name, SavedCardGroup group)
             if (layout != null && groupLayout is RectTransform groupRect)
             {
                 int rows = Mathf.Max(1, groupLayout.childCount);
-                groupRect.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical,
-                    rows * 32f + Mathf.Max(0, rows - 1) * 8f);
-                float groupBottom = 334f - groupRect.rect.height * 0.5f;
-                PlaceMobileSelectionButton(panel: transform as RectTransform, "ShowLawn", 1165f, groupBottom - 28f);
-                PlaceMobileSelectionButton(panel: transform as RectTransform, "LookZombieInfo", 1165f, groupBottom - 76f);
+                float groupHeight = rows * 32f + Mathf.Max(0, rows - 1) * 8f;
+                groupRect.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, groupHeight);
+                float groupBottom = 334f - groupHeight * 0.5f;
+                PlaceMobileSelectionButton(transform as RectTransform, "ShowLawn", 1165f, groupBottom - 28f);
+                PlaceMobileSelectionButton(transform as RectTransform, "LookZombieInfo", 1165f, groupBottom - 76f);
             }
         }
         var hit = btn.HitGraphic;
