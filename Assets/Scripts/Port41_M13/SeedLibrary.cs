@@ -765,7 +765,13 @@ public void RemoveCardGroup(UIButton groupButton)
         bool mobileLandscape = Application.isMobilePlatform && IOSDisplayAdapter.UsesStretch
             && IOSDisplayAdapter.ViewportSize.x > IOSDisplayAdapter.ViewportSize.y;
         if (mobileLandscape && groupLayout != null)
-            RefreshSavedGroupLayout(groupLayout, null);
+        {
+            var newestRemaining = savedGroupPairs.Keys
+                .Where(button => button != null && button.transform.parent == groupLayout)
+                .OrderBy(button => button.transform.GetSiblingIndex())
+                .LastOrDefault();
+            RefreshSavedGroupLayout(groupLayout, newestRemaining);
+        }
     }
     public void SaveCardGroup()
     {
