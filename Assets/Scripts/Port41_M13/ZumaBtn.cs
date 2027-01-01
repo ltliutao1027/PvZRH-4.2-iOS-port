@@ -49,6 +49,16 @@ using ItemGainEffect = TravelRogueManager.ItemGainEffect;
 public class ZumaBtn : UIBtn
 {
     public int btnType;
+    protected override void Awake()
+    {
+        base.Awake();
+        string buttonName = gameObject.name;
+        if ((buttonName == "BackToMenu" || buttonName == "Quit")
+            && GetComponent<CompactYellowButtonTouchTarget>() == null)
+        {
+            gameObject.AddComponent<CompactYellowButtonTouchTarget>();
+        }
+    }
     public ZumaBtn()
     {
     }
