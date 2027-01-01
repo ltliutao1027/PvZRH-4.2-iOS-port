@@ -185,7 +185,7 @@ public class SeedLibrary : MonoBehaviour
         void IncludeBounds(Transform item)
         {
             if (!(item is RectTransform)) return;
-            Vector3 local = panel.InverseTransformPoint(item.position);
+            Vector2 local = (Vector2)panel.InverseTransformPoint(item.position) - panel.rect.center;
             minX = Mathf.Min(minX, local.x);
             maxX = Mathf.Max(maxX, local.x);
             minY = Mathf.Min(minY, local.y);
