@@ -73,6 +73,7 @@ public class PauseMenu : BaseMenu
     {
         base.Awake();
         Instance = this;
+        MarkCompactYellowButtons();
         if (checkQuit == null) checkQuit = Find("CheckQuit");
         if (checkRestart == null) checkRestart = Find("CheckRestart");
         if (travelBuff == null) travelBuff = Find("LookBuff2");
@@ -92,6 +93,26 @@ public class PauseMenu : BaseMenu
         BindConfirmation(checkRestart, UIMgr.RestartCurrentLevel);
         Confirm(null);
         RefreshActions(GameAPP.theGameStatus);
+    }
+
+    private void MarkCompactYellowButtons()
+    {
+        // These six controls share the confirmed 125x52 yellow-outline button style.
+        string[] compactButtonNames =
+        {
+            "LookBuff", "LookBuff2", "lookTreasure",
+            "ShowDamage", "ShowOption", "UIConfig"
+        };
+
+        var compactButtonSet = new HashSet<string>(compactButtonNames);
+        foreach (var button in GetComponentsInChildren<UIButton>(true))
+        {
+            if (button != null && compactButtonSet.Contains(button.gameObject.name)
+                && button.GetComponent<CompactYellowButtonTouchTarget>() == null)
+            {
+                button.gameObject.AddComponent<CompactYellowButtonTouchTarget>();
+            }
+        }
     }
 
     private void Start()
