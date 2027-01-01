@@ -81,6 +81,15 @@ public class ConfirmMenu : BaseMenu
                     cancelBtn.clickEvent.AddListener(PopMenu);
             }
         }
+
+        MarkCompactYellowButton(activeButton);
+        MarkCompactYellowButton(cancelTf != null ? cancelTf.GetComponent<UIButton>() : null);
+    }
+
+    private static void MarkCompactYellowButton(UIButton button)
+    {
+        if (button != null && button.GetComponent<CompactYellowButtonTouchTarget>() == null)
+            button.gameObject.AddComponent<CompactYellowButtonTouchTarget>();
     }
 
     public void SetTitle(string title)
