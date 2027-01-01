@@ -474,7 +474,7 @@ public class SeedLibrary : MonoBehaviour
 
         void Place(Transform item, float x, float y, float width)
         {
-            if (item is not RectTransform rect) return;
+            if (!(item is RectTransform rect)) return;
             rect.anchorMin = rect.anchorMax = new Vector2(0f, 1f);
             rect.pivot = new Vector2(0f, 1f);
             rect.localScale = Vector3.one;
