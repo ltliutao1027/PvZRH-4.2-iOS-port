@@ -86,6 +86,13 @@ namespace ZenGarden
             base.Awake();
             MarkCompactYellowButtons();
             Instance = this;
+            if (Application.isPlaying && Camera.main != null && session == null)
+            {
+                session = GardenTouchSession.Attach(this, GardenTouchScene.Zen);
+                EnterPage(currentPage);
+                if (coinText != null && session?.ZenProgress != null) coinText.text = session.ZenProgress.coinCount.ToString();
+            }
+        }
 
         private void MarkCompactYellowButtons()
         {
@@ -105,13 +112,6 @@ namespace ZenGarden
                 {
                     button.gameObject.AddComponent<CompactYellowButtonTouchTarget>();
                 }
-            }
-        }
-            if (Application.isPlaying && Camera.main != null && session == null)
-            {
-                session = GardenTouchSession.Attach(this, GardenTouchScene.Zen);
-                EnterPage(currentPage);
-                if (coinText != null && session?.ZenProgress != null) coinText.text = session.ZenProgress.coinCount.ToString();
             }
         }
         public override void BackToMainMenu() => PopMenu();
