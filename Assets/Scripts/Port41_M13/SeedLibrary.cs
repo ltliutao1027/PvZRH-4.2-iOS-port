@@ -472,29 +472,31 @@ private void RegisterGroupButton(string name, SavedCardGroup group)
         if (btn == null) return;
         savedGroupPairs[btn] = group;
         var groupLayout = btn.transform.parent;
-        if (groupLayout != null)
+        bool mobileLandscape = Application.isMobilePlatform && IOSDisplayAdapter.UsesStretch
+            && IOSDisplayAdapter.ViewportSize.x > IOSDisplayAdapter.ViewportSize.y;
+        if (mobileLandscape && groupLayout != null)
         {
             var layout = groupLayout.GetComponent<GridLayoutGroup>();
             if (layout != null)
             {
+                // Keep the original two-column card-group arrangement (4 rows x 2
+                // columns for eight entries) while giving each button a usable size.
                 layout.startCorner = GridLayoutGroup.Corner.UpperLeft;
-                layout.startAxis = GridLayoutGroup.Axis.Vertical;
+                layout.startAxis = GridLayoutGroup.Axis.Horizontal;
                 layout.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
-                layout.constraintCount = 1;
+                layout.constraintCount = 2;
                 layout.cellSize = new Vector2(150f, 32f);
-                layout.spacing = new Vector2(0f, 8f);
+                layout.spacing = new Vector2(8f, 8f);
             }
-            // Keep saved groups above the persistent "Save Card Group" action.
+            // Saved groups are inserted before the persistent save action.
             var saveAction = groupLayout.Find("SaveCardGroup");
             if (saveAction != null) saveAction.SetAsLastSibling();
-            if (layout != null && groupLayout is RectTransform groupRect)
+            if (groupLayout is RectTransform groupRect)
             {
-                int rows = Mathf.Max(1, groupLayout.childCount);
-                float groupHeight = rows * 32f + Mathf.Max(0, rows - 1) * 8f;
-                groupRect.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, groupHeight);
-                float groupBottom = 334f - groupHeight * 0.5f;
-                PlaceMobileSelectionButton(transform as RectTransform, "ShowLawn", 1165f, groupBottom - 28f);
-                PlaceMobileSelectionButton(transform as RectTransform, "LookZombieInfo", 1165f, groupBottom - 76f);
+                int rows = Mathf.Max(1, Mathf.CeilToInt(groupLayout.childCount / 2f));
+                groupRect.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, 308f);
+                groupRect.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical,
+                    rows * 32f + Mathf.Max(0, rows - 1) * 8f);
             }
         }
         var hit = btn.HitGraphic;
