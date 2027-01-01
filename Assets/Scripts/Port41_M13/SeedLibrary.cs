@@ -172,6 +172,34 @@ public class SeedLibrary : MonoBehaviour
         var lawnButton = panel.Find("ShowLawn");
         var zombieButton = panel.Find("LookZombieInfo");
         var travelBuffButton = panel.Find("LookTravelBuff");
+        var lastPageTransform = lastPage != null ? lastPage.transform : panel.Find("Grid/LastPage");
+        var nextPageTransform = nextPage != null ? nextPage.transform : panel.Find("Grid/NextPage");
+
+        // Derive the grid center from the authored controls in panel-local space.
+        // This preserves the original layout's center without device-specific guesses.
+        float minX = float.PositiveInfinity;
+        float maxX = float.NegativeInfinity;
+        float minY = float.PositiveInfinity;
+        float maxY = float.NegativeInfinity;
+        int boundsCount = 0;
+        void IncludeBounds(Transform item)
+        {
+            if (!(item is RectTransform)) return;
+            Vector3 local = panel.InverseTransformPoint(item.position);
+            minX = Mathf.Min(minX, local.x);
+            maxX = Mathf.Max(maxX, local.x);
+            minY = Mathf.Min(minY, local.y);
+            maxY = Mathf.Max(maxY, local.y);
+            boundsCount++;
+        }
+        IncludeBounds(actionLayout);
+        IncludeBounds(savedGroupLayout);
+        IncludeBounds(lastPageTransform);
+        IncludeBounds(nextPageTransform);
+        IncludeBounds(lawnButton);
+        IncludeBounds(zombieButton);
+        if (boundsCount == 0) return;
+        Vector2 gridCenter = new Vector2((minX + maxX) * 0.5f, (minY + maxY) * 0.5f);
 
         // The eight primary controls share one deterministic 4x2 layout.
         // Saved deck buttons stay in their own row above this grid.
@@ -186,8 +214,8 @@ public class SeedLibrary : MonoBehaviour
         if (buttons.TryGetValue(ColorCardGroup, out var colorful)) Add(colorful != null ? colorful.transform : null);
         if (buttons.TryGetValue(UltimateCardGroup, out var ultimate)) Add(ultimate != null ? ultimate.transform : null);
         Add(saveAction);
-        Add(lastPage != null ? lastPage.transform : panel.Find("Grid/LastPage"));
-        Add(nextPage != null ? nextPage.transform : panel.Find("Grid/NextPage"));
+        Add(lastPageTransform);
+        Add(nextPageTransform);
         Add(lawnButton);
         Add(zombieButton);
 
@@ -213,14 +241,12 @@ public class SeedLibrary : MonoBehaviour
         grid.cellSize = new Vector2(150f, 32f);
         grid.spacing = new Vector2(8f, 8f);
 
-        // Center the new grid over the authored right-side controls instead of
-        // guessing a device-specific offset. Their original bounds are x=300..720.
         actionLayout.anchorMin = actionLayout.anchorMax = new Vector2(0.5f, 0.5f);
         actionLayout.pivot = new Vector2(0.5f, 0.5f);
         actionLayout.localScale = Vector3.one;
         int rows = Mathf.Max(4, Mathf.CeilToInt(ordered.Count / 2f));
         float gridHeight = rows * 32f + Mathf.Max(0, rows - 1) * 8f;
-        actionLayout.anchoredPosition = new Vector2(510f, -210f);
+        actionLayout.anchoredPosition = gridCenter;
         actionLayout.sizeDelta = new Vector2(308f, gridHeight);
 
         // Keep the travel-only control under its authored path; InGameUIMgr
@@ -231,8 +257,8 @@ public class SeedLibrary : MonoBehaviour
             travelRect.pivot = new Vector2(0.5f, 0.5f);
             travelRect.localScale = Vector3.one;
             travelRect.sizeDelta = new Vector2(150f, 32f);
-            travelRect.anchoredPosition = new Vector2(510f,
-                -210f - gridHeight * 0.5f - 8f - 16f);
+            travelRect.anchoredPosition = new Vector2(gridCenter.x,
+                gridCenter.y - gridHeight * 0.5f - 8f - 16f);
         }
 
         var savedGrid = savedGroupLayout.GetComponent<GridLayoutGroup>();
