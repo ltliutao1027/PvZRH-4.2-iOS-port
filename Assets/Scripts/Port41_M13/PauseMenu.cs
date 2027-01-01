@@ -239,8 +239,18 @@ public class PauseMenu : BaseMenu
     {
         if (dialog == null) return;
         UIModalInput.Attach(dialog);
-        Bind(Round17MenuBindings.Find(dialog.transform, "Confirm")?.gameObject, confirm);
-        Bind(Round17MenuBindings.Find(dialog.transform, "Cancel")?.gameObject, () => Confirm(null));
+        var confirmButton = Round17MenuBindings.Find(dialog.transform, "Confirm")?.gameObject;
+        var cancelButton = Round17MenuBindings.Find(dialog.transform, "Cancel")?.gameObject;
+        MarkCompactYellowButton(confirmButton);
+        MarkCompactYellowButton(cancelButton);
+        Bind(confirmButton, confirm);
+        Bind(cancelButton, () => Confirm(null));
+    }
+
+    private static void MarkCompactYellowButton(GameObject button)
+    {
+        if (button != null && button.GetComponent<CompactYellowButtonTouchTarget>() == null)
+            button.AddComponent<CompactYellowButtonTouchTarget>();
     }
 
     private void Confirm(GameObject dialog)
