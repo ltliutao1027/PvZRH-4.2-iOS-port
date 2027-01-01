@@ -179,11 +179,11 @@ public class SeedLibrary : MonoBehaviour
 
         // Right-hand controls use two tidy columns. Their absolute screen
         // positions are preserved as the frame grows, with a small upward shift.
-        Place("ShowCardLayout", 985f, 240f, 150f, 190f);
-        Place("CustomCards", 1165f, 320f, 150f, 40f);
+        Place("ShowCardLayout", 985f, 400f, 150f, 190f);
+        Place("CustomCards", 1165f, 400f, 308f, 232f);
         Place("ShowLawn", 1165f, 160f);
-        Place("LookZombieInfo", 1165f, 80f);
-        Place("LookTravelBuff", 985f, 40f);
+        Place("LookZombieInfo", 1165f, 100f);
+        Place("LookTravelBuff", 985f, 160f);
 
         var categoryGrid = panel.Find("ShowCardLayout")?.GetComponent<GridLayoutGroup>();
         if (categoryGrid != null)
@@ -198,15 +198,15 @@ public class SeedLibrary : MonoBehaviour
         if (savedGroups != null)
         {
             savedGroups.startCorner = GridLayoutGroup.Corner.UpperLeft;
-            savedGroups.startAxis = GridLayoutGroup.Axis.Vertical;
+            savedGroups.startAxis = GridLayoutGroup.Axis.Horizontal;
             savedGroups.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
-            savedGroups.constraintCount = 1;
+            savedGroups.constraintCount = 2;
             savedGroups.cellSize = new Vector2(150f, 40f);
-            savedGroups.spacing = new Vector2(0f, 8f);
+            savedGroups.spacing = new Vector2(8f, 8f);
             var savedRect = savedGroups.transform as RectTransform;
             if (savedRect != null)
             {
-                int rows = Mathf.Max(1, savedGroups.transform.childCount);
+                int rows = Mathf.Max(1, Mathf.CeilToInt(savedGroups.transform.childCount / 2f));
                 savedRect.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical,
                     rows * 40f + Mathf.Max(0, rows - 1) * 8f);
             }
@@ -217,12 +217,12 @@ public class SeedLibrary : MonoBehaviour
         if (lastPage != null)
         {
             lastPage.transform.SetParent(panel, false);
-            Place("LastPage", 985f, 80f);
+            Place("LastPage", 985f, 220f);
         }
         if (nextPage != null)
         {
             nextPage.transform.SetParent(panel, false);
-            Place("NextPage", 1165f, 240f);
+            Place("NextPage", 1165f, 220f);
         }
     }
 
@@ -566,18 +566,18 @@ private void RegisterGroupButton(string name, SavedCardGroup group)
             if (layout != null)
             {
                 layout.startCorner = GridLayoutGroup.Corner.UpperLeft;
-                layout.startAxis = GridLayoutGroup.Axis.Vertical;
+                layout.startAxis = GridLayoutGroup.Axis.Horizontal;
                 layout.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
-                layout.constraintCount = 1;
+                layout.constraintCount = 2;
                 layout.cellSize = new Vector2(150f, 40f);
-                layout.spacing = new Vector2(0f, 8f);
+                layout.spacing = new Vector2(8f, 8f);
             }
             // Keep saved groups above the persistent "Save Card Group" action.
             var saveAction = groupLayout.Find("SaveCardGroup");
             if (saveAction != null) saveAction.SetAsLastSibling();
             if (layout != null && groupLayout is RectTransform groupRect)
             {
-                int rows = Mathf.Max(1, groupLayout.childCount);
+                int rows = Mathf.Max(1, Mathf.CeilToInt(groupLayout.childCount / 2f));
                 groupRect.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical,
                     rows * 40f + Mathf.Max(0, rows - 1) * 8f);
             }
