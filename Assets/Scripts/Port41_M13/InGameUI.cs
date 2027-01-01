@@ -367,10 +367,18 @@ public class InGameUI : BaseMenu
     }
     private void MarkCompactYellowHudButtons()
     {
-        string[] names = { "BackToMenu", "ShowPlantHealth", "CheckEnermyCount", "StartBattle" };
-        foreach (string name in names)
+        // These controls are split between the HUD root and its LeftButtons group.
+        // Use explicit hierarchy paths so nested controls are not silently skipped.
+        string[] paths =
         {
-            var button = transform.Find(name);
+            "BackToMenu",
+            "LeftButtons/ShowPlantHealth",
+            "LeftButtons/CheckEnermyCount",
+            "StartBattle"
+        };
+        foreach (string path in paths)
+        {
+            var button = transform.Find(path);
             if (button == null) continue;
             var rect = button as RectTransform;
             var image = button.GetComponent<Image>();
