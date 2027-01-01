@@ -191,8 +191,6 @@ public class SeedLibrary : MonoBehaviour
         // Keep any mode-specific category tabs available after the fixed controls.
         foreach (var entry in buttons.OrderBy(pair => pair.Key, StringComparer.Ordinal))
             Add(entry.Value != null ? entry.Value.transform : null);
-        Add(travelBuffButton);
-
         foreach (var item in ordered)
         {
             item.SetParent(actionLayout, false);
@@ -221,6 +219,18 @@ public class SeedLibrary : MonoBehaviour
         float gridHeight = rows * 32f + Mathf.Max(0, rows - 1) * 8f;
         actionLayout.anchoredPosition = new Vector2(510f, -210f);
         actionLayout.sizeDelta = new Vector2(308f, gridHeight);
+
+        // Keep the travel-only control under its authored path; InGameUIMgr
+        // toggles it by SeedLibrary/LookTravelBuff at runtime.
+        if (travelBuffButton is RectTransform travelRect)
+        {
+            travelRect.anchorMin = travelRect.anchorMax = new Vector2(0.5f, 0.5f);
+            travelRect.pivot = new Vector2(0.5f, 0.5f);
+            travelRect.localScale = Vector3.one;
+            travelRect.sizeDelta = new Vector2(150f, 32f);
+            travelRect.anchoredPosition = new Vector2(510f,
+                -210f - gridHeight * 0.5f - 8f - 16f);
+        }
 
         var savedGrid = savedGroupLayout.GetComponent<GridLayoutGroup>();
         if (savedGrid != null) savedGrid.enabled = false;
