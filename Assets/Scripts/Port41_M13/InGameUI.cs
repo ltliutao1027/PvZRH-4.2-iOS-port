@@ -231,30 +231,31 @@ public class InGameUI : BaseMenu
             if (btn.transform is RectTransform rt)
             {
                 rt.anchoredPosition3D = Vector3.zero;
-                // GridLayoutGroup owns the actual child dimensions, so configure the
-                // category grid itself instead of relying on per-button LayoutElements.
+                // Keep the authored two-column category arrangement, enlarging only
+                // its cells and preserving equal horizontal/vertical spacing.
                 if (Application.isMobilePlatform && IOSDisplayAdapter.UsesStretch
                     && IOSDisplayAdapter.ViewportSize.x > IOSDisplayAdapter.ViewportSize.y)
                 {
                     const float categoryWidth = 150f;
                     const float categoryHeight = 32f;
+                    const float categoryGap = 8f;
                     var grid = showCardLayout.GetComponent<GridLayoutGroup>();
                     if (grid != null)
                     {
-                        // The authored layout is a single vertical category column.
-                        // Make that explicit; constraintCount is ignored in Flexible mode.
+                        grid.startCorner = GridLayoutGroup.Corner.UpperLeft;
+                        grid.startAxis = GridLayoutGroup.Axis.Horizontal;
                         grid.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
-                        grid.constraintCount = 1;
+                        grid.constraintCount = 2;
                         grid.cellSize = new Vector2(categoryWidth, categoryHeight);
-                        grid.spacing = new Vector2(0f, 8f);
+                        grid.spacing = new Vector2(categoryGap, categoryGap);
                         var containerRect = showCardLayout as RectTransform;
                         if (containerRect != null)
                         {
-                            int rows = grid.transform.childCount;
-                            float height = rows * categoryHeight
-                                + Mathf.Max(0, rows - 1) * grid.spacing.y;
-                            containerRect.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, categoryWidth);
-                            containerRect.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, height);
+                            int rows = Mathf.Max(1, Mathf.CeilToInt(grid.transform.childCount / 2f));
+                            containerRect.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal,
+                                categoryWidth * 2f + categoryGap);
+                            containerRect.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical,
+                                rows * categoryHeight + Mathf.Max(0, rows - 1) * categoryGap);
                         }
                     }
                 }
