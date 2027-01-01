@@ -99,16 +99,24 @@ public class MainMenu : BaseMenu
             || IOSDisplayAdapter.ViewportSize.x <= IOSDisplayAdapter.ViewportSize.y)
             return;
 
-        // Both controls are direct children of Grave and share the same parent.
-        // Align them vertically without changing their authored 125x52 dimensions.
+        // Give the two title utility buttons the same modestly larger visual
+        // size and matching hit targets, with a consistent vertical gap.
         var update = transform.Find("Grave/UpdateInfoButton") as RectTransform;
         var settings = transform.Find("Grave/OptionButton") as RectTransform;
         if (update == null || settings == null) return;
 
         settings.anchorMin = update.anchorMin;
         settings.anchorMax = update.anchorMax;
+        update.sizeDelta = new Vector2(140f, 58f);
+        settings.sizeDelta = new Vector2(140f, 58f);
         update.anchoredPosition = new Vector2(355f, -155f);
-        settings.anchoredPosition = new Vector2(355f, -210f);
+        settings.anchoredPosition = new Vector2(355f, -220f);
+        foreach (var target in new[] { update, settings })
+        {
+            var graphic = target.GetComponent<Graphic>();
+            if (graphic == null) graphic = target.GetComponentInChildren<Graphic>(true);
+            UISafeAreaAdapter.EnsureTouchTarget(graphic);
+        }
     }
 
     private void AnimOver()
