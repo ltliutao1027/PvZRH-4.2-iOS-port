@@ -113,6 +113,14 @@ public class MainMenu : BaseMenu
         settings.anchoredPosition = new Vector2(355f, -220f);
         foreach (var target in new[] { update, settings })
         {
+            // These title controls also use BoxCollider2D for pointer input;
+            // keep the physics hit area exactly in step with the enlarged art.
+            var hitCollider = target.GetComponent<BoxCollider2D>();
+            if (hitCollider != null)
+            {
+                hitCollider.size = target.rect.size;
+                hitCollider.offset = target.rect.center;
+            }
             var graphic = target.GetComponent<Graphic>();
             if (graphic == null) graphic = target.GetComponentInChildren<Graphic>(true);
             UISafeAreaAdapter.EnsureTouchTarget(graphic);
