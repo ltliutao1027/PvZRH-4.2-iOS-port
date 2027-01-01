@@ -125,113 +125,17 @@ public class SeedLibrary : MonoBehaviour
             || IOSDisplayAdapter.ViewportSize.x <= IOSDisplayAdapter.ViewportSize.y)
             return;
 
-        // SeedLibrary itself is the visible wooden frame. Bottom is the HUD
-        // parent and must not be resized as part of this layout.
+        // Enlarge and reposition only the outer selection frame. All authored
+        // child RectTransforms, anchors, pivots, layout groups and hierarchy
+        // remain untouched so the original internal spatial relationships
+        // (title, card grid, category buttons, saved groups and page controls)
+        // are preserved instead of being rebuilt from guessed screen points.
         var panel = transform as RectTransform;
         if (panel == null) return;
 
-        const float oldPanelWidth = 465f;
-        const float panelWidth = 810f;
-        const float oldPanelHeight = 513f;
-        const float panelHeight = 530f;
-        float widthDelta = panelWidth - oldPanelWidth;
-        float heightDelta = panelHeight - oldPanelHeight;
-
-        panel.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, panelWidth);
-        panel.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, panelHeight);
-
-        // Move only the selection panel; Bottom is shared with other HUD
-        // controls and its position is owned by InGameUIMgr.
+        panel.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, 810f);
+        panel.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, 530f);
         panel.anchoredPosition = new Vector2(panel.anchoredPosition.x, 119f);
-
-        // Keep the 9-column card grid at the same absolute left/top position.
-        if (panel.Find("Grid") is RectTransform gridRoot)
-            gridRoot.anchoredPosition = new Vector2(
-                -190f - widthDelta * 0.5f,
-                -10f - heightDelta * 0.5f);
-
-        void PlaceLeft(string path, float oldX, float oldY, float width, float height)
-        {
-            if (!(panel.Find(path) is RectTransform target)) return;
-            target.anchorMin = target.anchorMax = new Vector2(0.5f, 0.5f);
-            target.sizeDelta = new Vector2(width, height);
-            target.anchoredPosition = new Vector2(
-                oldX - widthDelta * 0.5f,
-                oldY - heightDelta * 0.5f);
-        }
-
-        void Place(string path, float absoluteX, float absoluteY, float width = 150f, float height = 40f)
-        {
-            if (!(panel.Find(path) is RectTransform target)) return;
-            target.anchorMin = target.anchorMax = new Vector2(0.5f, 0.5f);
-            target.sizeDelta = new Vector2(width, height);
-            target.anchoredPosition = new Vector2(
-                absoluteX - panelWidth * 0.5f,
-                absoluteY - panelHeight * 0.5f);
-        }
-
-        // Left-side card actions retain their authored absolute positions;
-        // their visual sizes grow modestly to match the enlarged frame.
-        PlaceLeft("Title", 167f, 44f, 100f, 100f);
-        PlaceLeft("ReselectCard", 150f, -210f, 130f, 32f);
-        PlaceLeft("LookAlmanac", -150f, -210f, 130f, 32f);
-        PlaceLeft("StartGameButton", 0f, -210f, 170f, 44f);
-
-        // Right-hand controls use two tidy columns. Their absolute screen
-        // positions are preserved as the frame grows, with a small upward shift.
-        Place("ShowCardLayout", 985f, 420f, 150f, 112f);
-        Place("CustomCards", 1165f, 334f, 150f, 32f);
-        Place("ShowLawn", 1165f, 290f, 150f, 32f);
-        Place("LookZombieInfo", 1165f, 242f, 150f, 32f);
-        Place("LookTravelBuff", 985f, 160f, 150f, 32f);
-
-        var categoryGrid = panel.Find("ShowCardLayout")?.GetComponent<GridLayoutGroup>();
-        if (categoryGrid != null)
-        {
-            categoryGrid.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
-            categoryGrid.constraintCount = 1;
-            categoryGrid.cellSize = new Vector2(150f, 32f);
-            categoryGrid.spacing = new Vector2(0f, 8f);
-        }
-
-        var savedGroups = panel.Find("CustomCards")?.GetComponent<GridLayoutGroup>();
-        if (savedGroups != null)
-        {
-            savedGroups.startCorner = GridLayoutGroup.Corner.UpperLeft;
-            savedGroups.startAxis = GridLayoutGroup.Axis.Vertical;
-            savedGroups.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
-            savedGroups.constraintCount = 1;
-            savedGroups.cellSize = new Vector2(150f, 32f);
-            savedGroups.spacing = new Vector2(0f, 8f);
-            var savedRect = savedGroups.transform as RectTransform;
-            if (savedRect != null)
-            {
-                int rows = Mathf.Max(1, savedGroups.transform.childCount);
-                savedRect.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical,
-                    rows * 32f + Mathf.Max(0, rows - 1) * 8f);
-            }
-        }
-
-        // Move page navigation out of the narrow card-grid carrier and into
-        // the shared right-side layout, keeping a consistent two-column rhythm.
-        if (lastPage != null)
-        {
-            lastPage.transform.SetParent(panel, false);
-            Place("LastPage", 985f, 260f, 150f, 32f);
-        }
-        if (nextPage != null)
-        {
-            nextPage.transform.SetParent(panel, false);
-            Place("NextPage", 985f, 212f, 150f, 32f);
-        }
-    }
-
-    private static void PlaceMobileSelectionButton(RectTransform panel, string path, float absoluteX, float absoluteY)
-    {
-        if (panel == null || !(panel.Find(path) is RectTransform target)) return;
-        target.anchorMin = target.anchorMax = new Vector2(0.5f, 0.5f);
-        target.sizeDelta = new Vector2(150f, 32f);
-        target.anchoredPosition = new Vector2(absoluteX - 405f, absoluteY - 265f);
     }
 
     private void OnDestroy()
