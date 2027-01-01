@@ -56,6 +56,12 @@ public class TreasureConfirmMenu : BaseMenu
     public string customText;
     private int cost;
 
+    protected override void Awake()
+    {
+        base.Awake();
+        MarkCompactYellowButtons();
+    }
+
     public TreasureConfirmMenu()
     {
     }
@@ -115,6 +121,21 @@ public class TreasureConfirmMenu : BaseMenu
             if (d != null) d.text = text ?? string.Empty;
         }
     }
+    private void MarkCompactYellowButtons()
+    {
+        // These three 125x52 controls share the confirmed yellow-outline button sprite.
+        string[] compactButtonNames = { "Image", "Collection", "Image2" };
+        var compactButtonSet = new HashSet<string>(compactButtonNames);
+        foreach (var button in GetComponentsInChildren<UIButton>(true))
+        {
+            if (button != null && compactButtonSet.Contains(button.gameObject.name)
+                && button.GetComponent<CompactYellowButtonTouchTarget>() == null)
+            {
+                button.gameObject.AddComponent<CompactYellowButtonTouchTarget>();
+            }
+        }
+    }
+
     private void Start()
     {
         cost = card == null ? 0 : confirmType == ConfirmType.Sell ? card.RealCost : card.cost;
