@@ -67,6 +67,26 @@ public class IZBottomMenu : BaseMenu
         LayoutEveControls();
         SetLevelName();
         NormalMode();
+        MarkRemainingCompactYellowButtons();
+    }
+
+    private void MarkRemainingCompactYellowButtons()
+    {
+        string[] names =
+        {
+            "StartEVE", "SavePlant", "LoadPlant", "SetPlant", "AutoGame",
+            "ShowCard", "ChangeMap", "Balance", "Custom", "SelectTeam",
+            "Team1", "Team2", "Team3", "Team4", "Team5", "SelectConfirm"
+        };
+        var compactButtonNames = new HashSet<string>(names);
+        foreach (var button in GetComponentsInChildren<UIButton>(true))
+        {
+            if (button != null && compactButtonNames.Contains(button.gameObject.name)
+                && button.GetComponent<CompactYellowButtonTouchTarget>() == null)
+            {
+                button.gameObject.AddComponent<CompactYellowButtonTouchTarget>();
+            }
+        }
     }
 
     private void LayoutEveControls()
