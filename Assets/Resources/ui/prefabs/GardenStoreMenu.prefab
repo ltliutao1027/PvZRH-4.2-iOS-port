@@ -101,6 +101,7 @@ GameObject:
   m_Component:
   - component: {fileID: 224634108722742392}
   - component: {fileID: 114302127217294661}
+  - component: {fileID: 114642988549198181}
   m_Layer: 5
   m_Name: Goods
   m_TagString: Untagged
@@ -117,7 +118,6 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   m_Component:
   - component: {fileID: 224969106005120503}
-  - component: {fileID: 114642988549198181}
   m_Layer: 5
   m_Name: SamplePage
   m_TagString: Untagged
@@ -713,7 +713,7 @@ MonoBehaviour:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1099118695303065}
+  m_GameObject: {fileID: 1884547391421755}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 8a8695521f0d02e499659fee002a26c2, type: 3}
