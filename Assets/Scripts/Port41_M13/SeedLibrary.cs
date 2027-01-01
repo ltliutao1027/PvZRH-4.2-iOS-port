@@ -125,17 +125,30 @@ public class SeedLibrary : MonoBehaviour
             || IOSDisplayAdapter.ViewportSize.x <= IOSDisplayAdapter.ViewportSize.y)
             return;
 
-        // Enlarge and reposition only the outer selection frame. All authored
-        // child RectTransforms, anchors, pivots, layout groups and hierarchy
-        // remain untouched so the original internal spatial relationships
-        // (title, card grid, category buttons, saved groups and page controls)
-        // are preserved instead of being rebuilt from guessed screen points.
-        var panel = transform as RectTransform;
-        if (panel == null) return;
+        // SeedLibrary.cs lives on the "Grid" child. The actual frame and all
+        // selection UI elements are children of its parent named "SeedLibrary".
+        // Scale that complete panel uniformly: this enlarges the frame, title,
+        // card grid and buttons together while preserving every authored child
+        // anchor, pivot, position, spacing and the original panel aspect ratio.
+        var panel = transform.parent as RectTransform;
+        if (panel == null || panel.name != "SeedLibrary") return;
 
-        panel.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, 810f);
-        panel.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, 530f);
-        panel.anchoredPosition = new Vector2(panel.anchoredPosition.x, 119f);
+        var canvas = panel.GetComponentInParent<Canvas>();
+        float canvasScale = canvas != null ? Mathf.Max(0.0001f, canvas.scaleFactor) : 1f;
+        Vector2 viewport = IOSDisplayAdapter.ViewportSize;
+        Vector2 panelSize = panel.rect.size;
+        Vector3 currentScale = panel.lossyScale;
+        float renderedWidth = panelSize.x * Mathf.Abs(currentScale.x) * canvasScale;
+        float renderedHeight = panelSize.y * Mathf.Abs(currentScale.y) * canvasScale;
+        if (renderedWidth <= 0f || renderedHeight <= 0f) return;
+
+        // Keep the whole panel in the left-side selection area while allowing
+        // it to use most of the available height. The single scale factor keeps
+        // the authored 465:513 width/height ratio unchanged on every device.
+        float fitByWidth = viewport.x * 0.50f / renderedWidth;
+        float fitByHeight = viewport.y * 0.92f / renderedHeight;
+        float uniformScale = Mathf.Clamp(Mathf.Min(fitByWidth, fitByHeight), 1f, 1.35f);
+        panel.localScale = panel.localScale * uniformScale;
     }
 
     private void OnDestroy()
