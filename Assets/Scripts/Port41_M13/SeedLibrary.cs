@@ -253,13 +253,16 @@ public class SeedLibrary : MonoBehaviour
         actionLayout.localScale = Vector3.one;
         int rows = Mathf.Max(4, Mathf.CeilToInt(ordered.Count / 2f));
         float gridHeight = rows * 32f + Mathf.Max(0, rows - 1) * 8f;
-        actionLayout.anchoredPosition = gridCenter;
+        // Lift the complete 2x4 action group as one unit; saved groups are
+        // positioned relative to this root below, so the +1 row follows it.
+        Vector2 actionCenter = gridCenter + new Vector2(0f, 72f);
+        actionLayout.anchoredPosition = actionCenter;
         actionLayout.sizeDelta = new Vector2(308f, gridHeight);
 
         // Keep the travel-only control under its authored path; InGameUIMgr
         // toggles it by SeedLibrary/LookTravelBuff at runtime. Put optional
         // category tabs beside it so they never create a fifth row in the 4x2 grid.
-        float auxiliaryY = gridCenter.y - gridHeight * 0.5f - 8f - 16f;
+        float auxiliaryY = actionCenter.y - gridHeight * 0.5f - 8f - 16f;
         var auxiliaryItems = new List<Transform>();
         if (travelBuffButton != null) auxiliaryItems.Add(travelBuffButton);
         auxiliaryItems.AddRange(extraTabs);
