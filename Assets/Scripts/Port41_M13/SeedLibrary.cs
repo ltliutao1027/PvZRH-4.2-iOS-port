@@ -437,6 +437,72 @@ public class SeedLibrary : MonoBehaviour
         }
     }
 
+    private void RefreshSavedGroupLayout(Transform groupLayout, UIButton newestGroup)
+    {
+        if (groupLayout == null || !(groupLayout is RectTransform groupRect)) return;
+
+        // Do not let a GridLayoutGroup and our explicit positions compete. The old
+        // grid treated the save action as another card and pushed the ninth deck
+        // button into an extra row, instead of giving it the dedicated top row.
+        var grid = groupLayout.GetComponent<GridLayoutGroup>();
+        if (grid != null) grid.enabled = false;
+
+        var groups = savedGroupPairs.Keys
+            .Where(button => button != null && button.transform.parent == groupLayout)
+            .OrderBy(button => button.transform.GetSiblingIndex())
+            .ToList();
+        if (groups.Count == 0) return;
+
+        const float cellWidth = 150f;
+        const float cellHeight = 32f;
+        const float gap = 8f;
+        const float fullWidth = cellWidth * 2f + gap;
+        bool hasDedicatedNewestRow = groups.Count >= 9 && newestGroup != null
+            && groups.Contains(newestGroup);
+
+        var saveAction = groupLayout.Find("SaveCardGroup");
+        if (saveAction != null) saveAction.SetAsLastSibling();
+
+        int gridCount = hasDedicatedNewestRow ? groups.Count - 1 : groups.Count;
+        int gridRows = Mathf.Max(1, Mathf.CeilToInt(gridCount / 2f));
+        int rowOffset = hasDedicatedNewestRow ? 1 : 0;
+
+        groupRect.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, fullWidth);
+        int totalRows = rowOffset + gridRows + (saveAction != null ? 1 : 0);
+        groupRect.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical,
+            totalRows * cellHeight + Mathf.Max(0, totalRows - 1) * gap);
+
+        void Place(Transform item, float x, float y, float width)
+        {
+            if (item is not RectTransform rect) return;
+            rect.anchorMin = rect.anchorMax = new Vector2(0f, 1f);
+            rect.pivot = new Vector2(0f, 1f);
+            rect.localScale = Vector3.one;
+            rect.sizeDelta = new Vector2(width, cellHeight);
+            rect.anchoredPosition = new Vector2(x, y);
+        }
+
+        if (hasDedicatedNewestRow)
+        {
+            Place(newestGroup.transform, 0f, 0f, fullWidth);
+            groups.Remove(newestGroup);
+        }
+
+        for (int i = 0; i < groups.Count; i++)
+        {
+            int row = i / 2 + rowOffset;
+            int column = i % 2;
+            Place(groups[i].transform, column * (cellWidth + gap),
+                -(row * (cellHeight + gap)), cellWidth);
+        }
+
+        if (saveAction != null)
+        {
+            int saveRow = rowOffset + gridRows;
+            Place(saveAction, 0f, -(saveRow * (cellHeight + gap)), fullWidth);
+        }
+    }
+
     private void EnsureTowerCards()
     {
         if (cardPagesContainer == null) return;
@@ -488,30 +554,7 @@ private void RegisterGroupButton(string name, SavedCardGroup group)
         bool mobileLandscape = Application.isMobilePlatform && IOSDisplayAdapter.UsesStretch
             && IOSDisplayAdapter.ViewportSize.x > IOSDisplayAdapter.ViewportSize.y;
         if (mobileLandscape && groupLayout != null)
-        {
-            var layout = groupLayout.GetComponent<GridLayoutGroup>();
-            if (layout != null)
-            {
-                // Keep the original two-column card-group arrangement (4 rows x 2
-                // columns for eight entries) while giving each button a usable size.
-                layout.startCorner = GridLayoutGroup.Corner.UpperLeft;
-                layout.startAxis = GridLayoutGroup.Axis.Horizontal;
-                layout.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
-                layout.constraintCount = 2;
-                layout.cellSize = new Vector2(150f, 32f);
-                layout.spacing = new Vector2(8f, 8f);
-            }
-            // Saved groups are inserted before the persistent save action.
-            var saveAction = groupLayout.Find("SaveCardGroup");
-            if (saveAction != null) saveAction.SetAsLastSibling();
-            if (groupLayout is RectTransform groupRect)
-            {
-                int rows = Mathf.Max(1, Mathf.CeilToInt(groupLayout.childCount / 2f));
-                groupRect.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, 308f);
-                groupRect.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical,
-                    rows * 32f + Mathf.Max(0, rows - 1) * 8f);
-            }
-        }
+            RefreshSavedGroupLayout(groupLayout, btn);
         var hit = btn.HitGraphic;
         if (hit != null)
         {
@@ -614,8 +657,13 @@ public void RemoveCardGroup(UIButton groupButton)
             savedGroupPairs.Remove(groupButton);
             SaveInfo.Instance?.SavePlayerData();
         }
+        var groupLayout = groupButton.transform.parent;
         if (Application.isPlaying) Destroy(groupButton.gameObject);
         else DestroyImmediate(groupButton.gameObject);
+        bool mobileLandscape = Application.isMobilePlatform && IOSDisplayAdapter.UsesStretch
+            && IOSDisplayAdapter.ViewportSize.x > IOSDisplayAdapter.ViewportSize.y;
+        if (mobileLandscape && groupLayout != null)
+            RefreshSavedGroupLayout(groupLayout, null);
     }
     public void SaveCardGroup()
     {
