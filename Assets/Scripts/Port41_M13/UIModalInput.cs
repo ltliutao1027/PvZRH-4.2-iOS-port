@@ -44,14 +44,35 @@ public sealed class UIModalInput : MonoBehaviour
         return top;
     }
 
+    private Canvas modalCanvas;
+    private GraphicRaycaster modalRaycaster;
+
+    private void EnsureModalCanvas()
+    {
+        if (modalCanvas == null) modalCanvas = GetComponent<Canvas>();
+        if (modalCanvas == null) modalCanvas = gameObject.AddComponent<Canvas>();
+        modalCanvas.overrideSorting = true;
+        modalCanvas.sortingLayerName = "UI";
+        // The toast overlay uses 32500; active modal menus render above the
+        // HUD and transient save-confirmation text.
+        modalCanvas.sortingOrder = 32600;
+        if (modalRaycaster == null) modalRaycaster = GetComponent<GraphicRaycaster>();
+        if (modalRaycaster == null) modalRaycaster = gameObject.AddComponent<GraphicRaycaster>();
+        modalRaycaster.enabled = true;
+    }
+
     private static void PresentAboveWorld(UIModalInput top)
     {
         Canvas canvas = null;
-        if (IOSDisplayAdapter.UsesLetterbox && top != null)
+        if (top != null)
         {
-            var owner = top.GetComponentInParent<Canvas>();
-            if (owner != null && owner.rootCanvas.renderMode == RenderMode.ScreenSpaceCamera)
-                canvas = owner.rootCanvas;
+            top.EnsureModalCanvas();
+            if (IOSDisplayAdapter.UsesLetterbox)
+            {
+                var owner = top.GetComponentInParent<Canvas>();
+                if (owner != null && owner.rootCanvas.renderMode == RenderMode.ScreenSpaceCamera)
+                    canvas = owner.rootCanvas;
+            }
         }
         if (canvas == raisedCanvas) return;
         if (raisedCanvas != null)
