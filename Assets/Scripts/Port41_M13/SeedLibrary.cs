@@ -151,6 +151,148 @@ public class SeedLibrary : MonoBehaviour
         panel.localScale = panel.localScale * uniformScale;
     }
 
+    private void ApplyMobileLandscapeActionLayout()
+    {
+        if (!Application.isMobilePlatform || !IOSDisplayAdapter.UsesStretch
+            || IOSDisplayAdapter.ViewportSize.x <= IOSDisplayAdapter.ViewportSize.y)
+            return;
+
+        var hud = InGameUI.Instance;
+        var panel = transform.parent as RectTransform;
+        if (hud == null || panel == null || panel.name != "SeedLibrary"
+            || hud.showCardLayout == null || hud.selectCardGroupLayout == null)
+            return;
+        if (board != null && (board.boardTag.isGarden || board.boardTag.isTreasure
+            || board.boardTag.isTowerDefence))
+            return;
+
+        var actionLayout = hud.showCardLayout;
+        var savedGroupLayout = hud.selectCardGroupLayout;
+        var saveAction = savedGroupLayout.Find("SaveCardGroup");
+        var lawnButton = panel.Find("ShowLawn");
+        var zombieButton = panel.Find("LookZombieInfo");
+        var travelBuffButton = panel.Find("LookTravelBuff");
+        var lastPageTransform = lastPage != null ? lastPage.transform : panel.Find("Grid/LastPage");
+        var nextPageTransform = nextPage != null ? nextPage.transform : panel.Find("Grid/NextPage");
+
+        // Derive the grid center from the authored controls in panel-local space.
+        // This preserves the original layout's center without device-specific guesses.
+        float minX = float.PositiveInfinity;
+        float maxX = float.NegativeInfinity;
+        float minY = float.PositiveInfinity;
+        float maxY = float.NegativeInfinity;
+        int boundsCount = 0;
+        void IncludeBounds(Transform item)
+        {
+            if (!(item is RectTransform)) return;
+            Vector2 local = (Vector2)panel.InverseTransformPoint(item.position) - panel.rect.center;
+            minX = Mathf.Min(minX, local.x);
+            maxX = Mathf.Max(maxX, local.x);
+            minY = Mathf.Min(minY, local.y);
+            maxY = Mathf.Max(maxY, local.y);
+            boundsCount++;
+        }
+        IncludeBounds(actionLayout);
+        IncludeBounds(savedGroupLayout);
+        IncludeBounds(lastPageTransform);
+        IncludeBounds(nextPageTransform);
+        IncludeBounds(lawnButton);
+        IncludeBounds(zombieButton);
+        if (boundsCount == 0) return;
+        Vector2 gridCenter = new Vector2((minX + maxX) * 0.5f, (minY + maxY) * 0.5f);
+
+        // The eight primary controls share one deterministic 4x2 layout.
+        // Saved deck buttons stay in their own row above this grid.
+        var ordered = new List<Transform>();
+        void Add(Transform item)
+        {
+            if (item != null && !ordered.Contains(item))
+                ordered.Add(item);
+        }
+
+        if (buttons.TryGetValue(NormalCardGroup, out var normal)) Add(normal != null ? normal.transform : null);
+        if (buttons.TryGetValue(ColorCardGroup, out var colorful)) Add(colorful != null ? colorful.transform : null);
+        if (buttons.TryGetValue(UltimateCardGroup, out var ultimate)) Add(ultimate != null ? ultimate.transform : null);
+        Add(saveAction);
+        Add(lastPageTransform);
+        Add(nextPageTransform);
+        Add(lawnButton);
+        Add(zombieButton);
+
+        // Keep the requested eight controls strictly in a 4x2 grid.
+        // Extra mode-specific tabs remain available in a separate row below it.
+        var extraTabs = buttons
+            .Where(pair => pair.Key != NormalCardGroup && pair.Key != ColorCardGroup
+                && pair.Key != UltimateCardGroup)
+            .OrderBy(pair => pair.Key, StringComparer.Ordinal)
+            .Select(pair => pair.Value != null ? pair.Value.transform : null)
+            .Where(item => item != null)
+            .ToList();
+
+        foreach (var item in ordered)
+        {
+            item.SetParent(actionLayout, false);
+            item.localScale = Vector3.one;
+            item.SetAsLastSibling();
+        }
+
+        var grid = actionLayout.GetComponent<GridLayoutGroup>();
+        if (grid == null) grid = actionLayout.gameObject.AddComponent<GridLayoutGroup>();
+        grid.enabled = true;
+        grid.padding = new RectOffset(0, 0, 0, 0);
+        grid.childAlignment = TextAnchor.UpperLeft;
+        grid.startCorner = GridLayoutGroup.Corner.UpperLeft;
+        grid.startAxis = GridLayoutGroup.Axis.Horizontal;
+        grid.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
+        grid.constraintCount = 2;
+        grid.cellSize = new Vector2(150f, 32f);
+        grid.spacing = new Vector2(8f, 8f);
+
+        actionLayout.anchorMin = actionLayout.anchorMax = new Vector2(0.5f, 0.5f);
+        actionLayout.pivot = new Vector2(0.5f, 0.5f);
+        actionLayout.localScale = Vector3.one;
+        int rows = Mathf.Max(4, Mathf.CeilToInt(ordered.Count / 2f));
+        float gridHeight = rows * 32f + Mathf.Max(0, rows - 1) * 8f;
+        actionLayout.anchoredPosition = gridCenter;
+        actionLayout.sizeDelta = new Vector2(308f, gridHeight);
+
+        // Keep the travel-only control under its authored path; InGameUIMgr
+        // toggles it by SeedLibrary/LookTravelBuff at runtime. Put optional
+        // category tabs beside it so they never create a fifth row in the 4x2 grid.
+        float auxiliaryY = gridCenter.y - gridHeight * 0.5f - 8f - 16f;
+        var auxiliaryItems = new List<Transform>();
+        if (travelBuffButton != null) auxiliaryItems.Add(travelBuffButton);
+        auxiliaryItems.AddRange(extraTabs);
+        for (int i = 0; i < auxiliaryItems.Count; i++)
+        {
+            if (!(auxiliaryItems[i] is RectTransform rect)) continue;
+            rect.SetParent(panel, false);
+            rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 0.5f);
+            rect.pivot = new Vector2(0.5f, 0.5f);
+            rect.localScale = Vector3.one;
+            rect.sizeDelta = new Vector2(150f, 32f);
+            int column = i % 2;
+            int row = i / 2;
+            float x = gridCenter.x + (column == 0 ? -79f : 79f);
+            rect.anchoredPosition = new Vector2(x, auxiliaryY - row * 40f);
+        }
+
+        var savedGrid = savedGroupLayout.GetComponent<GridLayoutGroup>();
+        if (savedGrid != null) savedGrid.enabled = false;
+        savedGroupLayout.anchorMin = savedGroupLayout.anchorMax = new Vector2(0.5f, 0.5f);
+        savedGroupLayout.pivot = new Vector2(0.5f, 1f);
+        savedGroupLayout.localScale = Vector3.one;
+
+        var newestGroup = savedGroupPairs.Keys
+            .Where(button => button != null && button.transform.parent == savedGroupLayout)
+            .OrderBy(button => button.transform.GetSiblingIndex())
+            .LastOrDefault();
+        if (newestGroup != null)
+            RefreshSavedGroupLayout(savedGroupLayout, newestGroup);
+        else
+            PositionSavedGroupLayoutAboveActionGrid(savedGroupLayout as RectTransform);
+    }
+
     private void OnDestroy()
     {
         if (Instance == this) Instance = null;
@@ -441,9 +583,8 @@ public class SeedLibrary : MonoBehaviour
     {
         if (groupLayout == null || !(groupLayout is RectTransform groupRect)) return;
 
-        // Do not let a GridLayoutGroup and our explicit positions compete. The old
-        // grid treated the save action as another card and pushed the ninth deck
-        // button into an extra row, instead of giving it the dedicated top row.
+        // Do not let a GridLayoutGroup and our explicit positions compete.
+        // The newest saved deck always owns a dedicated row above the action grid.
         var grid = groupLayout.GetComponent<GridLayoutGroup>();
         if (grid != null) grid.enabled = false;
 
@@ -457,8 +598,7 @@ public class SeedLibrary : MonoBehaviour
         const float cellHeight = 32f;
         const float gap = 8f;
         const float fullWidth = cellWidth * 2f + gap;
-        bool hasDedicatedNewestRow = groups.Count >= 9 && newestGroup != null
-            && groups.Contains(newestGroup);
+        bool hasDedicatedNewestRow = newestGroup != null && groups.Contains(newestGroup);
 
         var saveAction = groupLayout.Find("SaveCardGroup");
         if (saveAction != null) saveAction.SetAsLastSibling();
@@ -471,6 +611,7 @@ public class SeedLibrary : MonoBehaviour
         int totalRows = rowOffset + gridRows + (saveAction != null ? 1 : 0);
         groupRect.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical,
             totalRows * cellHeight + Mathf.Max(0, totalRows - 1) * gap);
+        PositionSavedGroupLayoutAboveActionGrid(groupRect);
 
         void Place(Transform item, float x, float y, float width)
         {
@@ -501,6 +642,21 @@ public class SeedLibrary : MonoBehaviour
             int saveRow = rowOffset + gridRows;
             Place(saveAction, 0f, -(saveRow * (cellHeight + gap)), fullWidth);
         }
+    }
+
+    private void PositionSavedGroupLayoutAboveActionGrid(RectTransform groupRect)
+    {
+        var actionLayout = InGameUI.Instance != null ? InGameUI.Instance.showCardLayout : null;
+        if (groupRect == null || actionLayout == null || groupRect.parent != actionLayout.parent)
+            return;
+
+        const float gap = 8f;
+        groupRect.anchorMin = groupRect.anchorMax = new Vector2(0.5f, 0.5f);
+        groupRect.pivot = new Vector2(0.5f, 1f);
+        groupRect.localScale = Vector3.one;
+        groupRect.anchoredPosition = new Vector2(actionLayout.anchoredPosition.x,
+            actionLayout.anchoredPosition.y + actionLayout.rect.height * 0.5f
+            + gap + groupRect.rect.height);
     }
 
     private void EnsureTowerCards()
@@ -663,7 +819,13 @@ public void RemoveCardGroup(UIButton groupButton)
         bool mobileLandscape = Application.isMobilePlatform && IOSDisplayAdapter.UsesStretch
             && IOSDisplayAdapter.ViewportSize.x > IOSDisplayAdapter.ViewportSize.y;
         if (mobileLandscape && groupLayout != null)
-            RefreshSavedGroupLayout(groupLayout, null);
+        {
+            var newestRemaining = savedGroupPairs.Keys
+                .Where(button => button != null && button.transform.parent == groupLayout)
+                .OrderBy(button => button.transform.GetSiblingIndex())
+                .LastOrDefault();
+            RefreshSavedGroupLayout(groupLayout, newestRemaining);
+        }
     }
     public void SaveCardGroup()
     {
@@ -891,6 +1053,7 @@ public void RemoveCardGroup(UIButton groupButton)
             InitCardGroup();
         ShowCards(activeGroupName);
         CountUpdate();
+        ApplyMobileLandscapeActionLayout();
     }
 
     private InGameUIMgr ResolveHud()
