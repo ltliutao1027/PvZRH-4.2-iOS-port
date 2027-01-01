@@ -67,6 +67,28 @@ public class OptionMenu : BaseMenu
     public Toggle disableScreenShake;
     public Toggle damagePop;
 
+    protected override void Awake()
+    {
+        base.Awake();
+        MarkCompactYellowButtons();
+    }
+
+    private void MarkCompactYellowButtons()
+    {
+        // Six confirmed 130x55 compact yellow-outline controls; Goback uses a different sprite.
+        string[] compactButtonNames = { "F", "Saves", "Saves_1", "Saves_2", "CameraSize", "Almanac" };
+        var compactButtonSet = new HashSet<string>(compactButtonNames);
+        foreach (var button in GetComponentsInChildren<MonoBehaviour>(true))
+        {
+            if (button != null && compactButtonSet.Contains(button.gameObject.name)
+                && (button is OptionBtn || button is UIButton)
+                && button.GetComponent<CompactYellowButtonTouchTarget>() == null)
+            {
+                button.gameObject.AddComponent<CompactYellowButtonTouchTarget>();
+            }
+        }
+    }
+
     public override void OnExit()
     {
         if (SaveInfo.Instance?.TrySavePlayerData() == false)
