@@ -51,6 +51,26 @@ public class WarningMenu : BaseMenu
     public GameObject tutor;
     public GameObject challenge;
 
+    protected override void Awake()
+    {
+        base.Awake();
+        MarkCompactYellowButtons();
+    }
+
+    private void MarkCompactYellowButtons()
+    {
+        string[] compactButtonNames = { "Normal", "Challenge" };
+        var compactButtonSet = new HashSet<string>(compactButtonNames);
+        foreach (var button in GetComponentsInChildren<UIButton>(true))
+        {
+            if (button != null && compactButtonSet.Contains(button.gameObject.name)
+                && button.GetComponent<CompactYellowButtonTouchTarget>() == null)
+            {
+                button.gameObject.AddComponent<CompactYellowButtonTouchTarget>();
+            }
+        }
+    }
+
     public WarningMenu()
     {
     }
