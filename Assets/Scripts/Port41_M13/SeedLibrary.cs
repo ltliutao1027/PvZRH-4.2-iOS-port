@@ -140,9 +140,9 @@ public class SeedLibrary : MonoBehaviour
         panel.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, panelWidth);
         panel.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, panelHeight);
 
-        // Move the whole card-selection panel upward, without moving the HUD.
-        if (panel.parent is RectTransform bottom)
-            bottom.anchoredPosition = new Vector2(bottom.anchoredPosition.x, -820f);
+        // Move only the selection panel; Bottom is shared with other HUD
+        // controls and its position is owned by InGameUIMgr.
+        panel.anchoredPosition = new Vector2(panel.anchoredPosition.x, 119f);
 
         // Keep the 9-column card grid at the same absolute left/top position.
         if (panel.Find("Grid") is RectTransform gridRoot)
