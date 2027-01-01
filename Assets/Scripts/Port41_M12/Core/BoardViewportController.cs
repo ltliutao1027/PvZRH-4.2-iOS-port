@@ -296,7 +296,7 @@ public sealed class BoardViewportController : MonoBehaviour
     public bool TryScreenToCell(Vector2 screen, out int column, out int row)
     {
         column = row = -1;
-        if (!IsTrackingLayout || !layoutValid || view == null || !view.pixelRect.Contains(screen)) return false;
+        if (!IsTrackingLayout || board.SceneLayout == null || !layoutValid || view == null || !view.pixelRect.Contains(screen)) return false;
         Ray ray = view.ScreenPointToRay(screen);
         if (!new Plane(Vector3.forward, Vector3.zero).Raycast(ray, out float distance)) return false;
         return board.SceneLayout.TryWorldToCell(ray.GetPoint(distance), out column, out row);
@@ -305,7 +305,7 @@ public sealed class BoardViewportController : MonoBehaviour
     public bool TryCellToScreen(int column, int row, out Vector2 screen)
     {
         screen = default;
-        if (!IsTrackingLayout || !layoutValid || view == null || column < 0 || row < 0
+        if (!IsTrackingLayout || board.SceneLayout == null || !layoutValid || view == null || column < 0 || row < 0
             || column >= board.SceneLayout.Columns || row >= board.SceneLayout.Rows) return false;
         Vector2 worldPoint = board.SceneLayout.VisualCellCenter(column, row);
         screen = view.WorldToScreenPoint(new Vector3(worldPoint.x, worldPoint.y, 0f));
@@ -341,7 +341,7 @@ public sealed class BoardViewportController : MonoBehaviour
         bool letterbox = IOSDisplayAdapter.UsesLetterbox;
         Rect pixels = view.pixelRect;
         var bounds = presentationBounds;
-        if (letterbox)
+        if (letterbox && board.SceneLayout != null)
         {
             // Include the mower and zombie entrances beyond the playable grid.
             bounds.xMin = Mathf.Min(bounds.xMin, board.SceneLayout.Bounds.xMin - 1.65f);
