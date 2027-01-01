@@ -162,6 +162,9 @@ public class SeedLibrary : MonoBehaviour
         if (hud == null || panel == null || panel.name != "SeedLibrary"
             || hud.showCardLayout == null || hud.selectCardGroupLayout == null)
             return;
+        if (board != null && (board.boardTag.isGarden || board.boardTag.isTreasure
+            || board.boardTag.isTowerDefence))
+            return;
 
         var actionLayout = hud.showCardLayout;
         var savedGroupLayout = hud.selectCardGroupLayout;
@@ -538,9 +541,8 @@ public class SeedLibrary : MonoBehaviour
     {
         if (groupLayout == null || !(groupLayout is RectTransform groupRect)) return;
 
-        // Do not let a GridLayoutGroup and our explicit positions compete. The old
-        // grid treated the save action as another card and pushed the ninth deck
-        // button into an extra row, instead of giving it the dedicated top row.
+        // Do not let a GridLayoutGroup and our explicit positions compete.
+        // The newest saved deck always owns a dedicated row above the action grid.
         var grid = groupLayout.GetComponent<GridLayoutGroup>();
         if (grid != null) grid.enabled = false;
 
