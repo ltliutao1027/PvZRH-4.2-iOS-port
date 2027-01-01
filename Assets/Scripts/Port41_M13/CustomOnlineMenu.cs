@@ -60,6 +60,21 @@ public class CustomOnlineMenu : BaseMenu
 
     private string ApiKey => string.Empty;
 
+    protected override void Awake()
+    {
+        base.Awake();
+        string[] compactButtonNames = { "EnterGame", "Upload", "Delete", "Edit", "Exit" };
+        var compactButtonSet = new HashSet<string>(compactButtonNames);
+        foreach (var button in GetComponentsInChildren<UIButton>(true))
+        {
+            if (button != null && compactButtonSet.Contains(button.gameObject.name)
+                && button.GetComponent<CompactYellowButtonTouchTarget>() == null)
+            {
+                button.gameObject.AddComponent<CompactYellowButtonTouchTarget>();
+            }
+        }
+    }
+
     public CustomOnlineMenu()
     {
     }
