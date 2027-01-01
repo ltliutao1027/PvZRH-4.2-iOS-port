@@ -116,9 +116,9 @@ public class ExploreMenu : BaseMenu
                 Transform child = transform.GetChild(i);
                 if (child.name != buttonName || !child.CompareTag("button")
                     || !(child is RectTransform buttonRect)) continue;
-                // Move the shared row slightly down from the previous -380 offset:
-                // this centers all four buttons on the footer band while keeping captions below.
-                buttonRect.anchoredPosition = new Vector2(buttonRect.anchoredPosition.x, -400f);
+                // Move the complete four-button footer row farther down; the two nested
+                // captions follow their parent buttons and retain the authored -52 offset.
+                buttonRect.anchoredPosition = new Vector2(buttonRect.anchoredPosition.x, -440f);
                 break;
             }
         }
