@@ -53,6 +53,13 @@ public class ConfrimBtn : UIBtn, IPointerClickHandler
     public bool yes;
     public bool buy;
 
+    protected override void Awake()
+    {
+        base.Awake();
+        if (GetComponent<CompactYellowButtonTouchTarget>() == null)
+            gameObject.AddComponent<CompactYellowButtonTouchTarget>();
+    }
+
     public ConfrimBtn()
     {
     }
