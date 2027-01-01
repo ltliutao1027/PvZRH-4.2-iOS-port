@@ -109,7 +109,7 @@ public class IZBottomMenu : BaseMenu
             }
         }
 
-        LayoutButtons("Options", 20f);
+        LayoutButtons("Options", 42f);
         LayoutButtons("EveOptions", 91f);
         LayoutButtons("NewEveOptions", 91f, teamGrid: true);
         HideBehindBuffPicker("CustomOptions");
@@ -135,7 +135,8 @@ public class IZBottomMenu : BaseMenu
             rect.SetParent(panel, false);
             rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(1f, 0f);
             rect.localScale = Vector3.one;
-            rect.sizeDelta = new Vector2(174f, 60f);
+            bool bottomModeRow = name == "Options";
+            rect.sizeDelta = bottomModeRow ? new Vector2(190f, 66f) : new Vector2(174f, 60f);
             int column = i % columns;
             int row = i / columns;
             if (teamGrid && button.name.Length == 5 && button.name.StartsWith("Team", StringComparison.Ordinal)
@@ -150,7 +151,9 @@ public class IZBottomMenu : BaseMenu
                 row = 1;
                 rect.sizeDelta = new Vector2(216f, 60f);
             }
-            rect.anchoredPosition = new Vector2(-24f - column * 188f, bottom + row * 70f);
+            float horizontalStep = bottomModeRow ? 204f : 188f;
+            float verticalStep = bottomModeRow ? 76f : 70f;
+            rect.anchoredPosition = new Vector2(-24f - column * horizontalStep, bottom + row * verticalStep);
             var hit = button.HitGraphic;
             var caption = rect.Find("text2")?.GetComponent<TMP_Text>();
             foreach (var graphic in rect.GetComponentsInChildren<Graphic>(true))
