@@ -32,7 +32,11 @@ public partial class InitBoard : MonoBehaviour
 		CancelInvoke(nameof(ReadySetPlant));
 		_readySetPlantStarted = false;
 		Camera camera = Camera.main;
-		if (board != null && board.SceneLayout == null
+		// Stretch-mode legacy boards already use the global projection and authored
+		// intro camera path. Replacing that camera with renderer-derived legacy bounds
+		// can center the view on partial artwork and expose large black regions.
+		// Keep legacy camera tracking only for non-stretch layouts.
+		if (!IOSDisplayAdapter.UsesStretch && board != null && board.SceneLayout == null
 			&& (GameAPP.theBoardType == (int)LevelType.Challenge || GameAPP.theBoardType == (int)LevelType.Survival))
 			BoardViewportController.AttachLegacy(board, camera);
 		if (IOSDisplayAdapter.UsesLetterbox && camera.orthographic && BoardViewportController.UsesStandardBattleFrame(board))
