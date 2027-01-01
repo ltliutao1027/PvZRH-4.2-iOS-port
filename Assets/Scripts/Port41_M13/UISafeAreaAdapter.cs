@@ -135,7 +135,13 @@ public sealed class UISafeAreaAdapter : MonoBehaviour, ICanvasRaycastFilter
         foreach (var control in GetComponentsInChildren<Selectable>(true))
             EnsureTouchTarget(control.targetGraphic);
         foreach (var control in GetComponentsInChildren<UIButton>(true))
-            EnsureTouchTarget(control.HitGraphic);
+        {
+            var hit = control.HitGraphic;
+            EnsureTouchTarget(hit);
+            // Bottom-edge actions must win raycasts against nearby content cards.
+            // Bringing the button root forward changes hit-test depth, not its layout.
+            if (IsBottomEdgeControl(hit)) control.transform.SetAsLastSibling();
+        }
         foreach (var control in GetComponentsInChildren<TheButton>(true))
             EnsureTouchTarget(control.HitGraphic);
         foreach (var control in GetComponentsInChildren<CardUI>(true))
@@ -666,6 +672,16 @@ public sealed class UISafeAreaAdapter : MonoBehaviour, ICanvasRaycastFilter
     public static float TouchTargetPixels(float dpi) =>
         44f * (dpi > 0f ? Mathf.Clamp(Mathf.Round(dpi / 132f), 1f, 3f) : 2f);
 
+    private static bool IsBottomEdgeControl(Graphic graphic)
+    {
+        if (graphic == null || graphic.canvas == null) return false;
+        Canvas canvas = graphic.canvas.rootCanvas;
+        Camera camera = canvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : canvas.worldCamera;
+        Vector2 point = RectTransformUtility.WorldToScreenPoint(camera,
+            graphic.rectTransform.TransformPoint(graphic.rectTransform.rect.center));
+        return point.y <= IOSDisplayAdapter.ViewportSize.y * 0.18f;
+    }
+
     public static void EnsureTouchTarget(Graphic graphic)
     {
         if (graphic == null) return;
@@ -693,6 +709,7 @@ public sealed class UISafeAreaAdapter : MonoBehaviour, ICanvasRaycastFilter
         }
 
         float minPixels = TouchTargetPixels(Screen.dpi);
+        if (IsBottomEdgeControl(graphic)) minPixels += 8f;
         float x = Mathf.Clamp((minPixels / pxX - rect.rect.width) * 0.5f, 0f, rect.rect.width * 0.5f);
         float y = Mathf.Clamp((minPixels / pxY - rect.rect.height) * 0.5f, 0f, rect.rect.height * 0.75f);
         graphic.raycastPadding = new Vector4(-x, -y, -x, -y);
