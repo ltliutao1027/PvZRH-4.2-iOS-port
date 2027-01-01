@@ -52,6 +52,21 @@ public class ReNameMenu : BaseMenu
     public UIButton activeButton;
     public TMP_InputField input;
 
+    protected override void Awake()
+    {
+        base.Awake();
+        string[] compactButtonNames = { "OK", "Cancel" };
+        var compactButtonSet = new HashSet<string>(compactButtonNames);
+        foreach (var button in GetComponentsInChildren<UIButton>(true))
+        {
+            if (button != null && compactButtonSet.Contains(button.gameObject.name)
+                && button.GetComponent<CompactYellowButtonTouchTarget>() == null)
+            {
+                button.gameObject.AddComponent<CompactYellowButtonTouchTarget>();
+            }
+        }
+    }
+
     public ReNameMenu()
     {
     }
