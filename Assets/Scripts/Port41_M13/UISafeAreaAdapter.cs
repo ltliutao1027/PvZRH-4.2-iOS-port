@@ -140,7 +140,7 @@ public sealed class UISafeAreaAdapter : MonoBehaviour, ICanvasRaycastFilter
             EnsureTouchTarget(hit);
             // Bottom-edge actions must win raycasts against nearby content cards.
             // Bringing the button root forward changes hit-test depth, not its layout.
-            if (IsBottomEdgeControl(hit)) control.transform.SetAsLastSibling();
+            if (TouchTargetAdapter.IsBottomEdgeControl(hit)) control.transform.SetAsLastSibling();
         }
         foreach (var control in GetComponentsInChildren<TheButton>(true))
             EnsureTouchTarget(control.HitGraphic);
