@@ -122,8 +122,12 @@ public sealed class BoardViewportController : MonoBehaviour
         controller.board = owner;
         controller.view = camera;
         controller.horizontalPan = horizontalPan;
-        controller.presentationBounds = IncludeSceneArtwork(owner);
-        controller.cameraCoverageBounds = IncludeCameraCoverageArtwork(owner);
+        // Use the rendered scene artwork for vertical as well as horizontal coverage.
+        // SceneLayout.Bounds describes playable grid cells, not necessarily the full
+        // background art; fitting only to the grid can expose black bands on tall or
+        // decorated scenes (including travel and special scene variants).
+        controller.presentationBounds = IncludeCameraCoverageArtwork(owner);
+        controller.cameraCoverageBounds = controller.presentationBounds;
         controller.previousProjection = camera.orthographic;
         controller.previousSize = camera.orthographicSize;
         controller.previousPosition = camera.transform.position;
