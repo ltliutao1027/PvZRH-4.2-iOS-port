@@ -106,7 +106,7 @@ public sealed class BoardViewportController : MonoBehaviour
             && controller.IsTrackingLayout && controller.board == owner)
         {
             controller.presentationBounds = controller.legacyTracking
-                ? IncludeLegacyArtwork(owner) : IncludeSceneArtwork(owner);
+                ? IncludeLegacyArtwork(owner) : IncludeCameraCoverageArtwork(owner);
             controller.cameraCoverageBounds = controller.legacyTracking
                 ? controller.presentationBounds : IncludeCameraCoverageArtwork(owner);
             controller.ApplyLayout(true);
