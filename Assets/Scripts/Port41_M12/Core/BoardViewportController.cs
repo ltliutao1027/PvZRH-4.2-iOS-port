@@ -67,10 +67,12 @@ public sealed class BoardViewportController : MonoBehaviour
         if (camera == null) return false;
         bool tracking = camera.TryGetComponent<BoardViewportController>(out var controller)
             && controller.IsTrackingLayout && controller.layoutValid;
-        if (tracking)
+        bool specialCameraIntro = tracking && controller.board != null
+            && (controller.board.IsMaLiangBoard || controller.board.boardTag.isFruitNinjia);
+        if (tracking && (!specialCameraIntro || IOSDisplayAdapter.UsesLetterbox))
         {
-            // Every SceneFactory board already has renderer-aware coverage bounds.
-            // Use its computed frame for the intro and card-selection camera too,
+            // SceneFactory boards already have renderer-aware coverage bounds.
+            // Use their computed frame for the intro and card-selection camera,
             // rather than falling back to the legacy fixed -1-to-5 sweep.
             position.x = ClampCenterX(controller.targetX, controller.currentLayout, false);
             position.y = controller.currentLayout.CenterY;
@@ -79,7 +81,8 @@ public sealed class BoardViewportController : MonoBehaviour
 
         var owner = Board.Instance;
         if (IOSDisplayAdapter.UsesLetterbox
-            || (owner != null && !owner.isIZ && UsesStandardBattleFrame(owner)))
+            || (owner != null && !owner.isIZ && !owner.IsMaLiangBoard
+                && !owner.boardTag.isFruitNinjia && UsesStandardBattleFrame(owner)))
         {
             // Legacy standard lawns have no SceneLayout coverage metadata. Keep
             // them on the authored battle frame in stretch mode; their old fixed
@@ -302,7 +305,8 @@ public sealed class BoardViewportController : MonoBehaviour
         // renderer-bound model. A fixed pan can expose black edges, so keep the
         // intro and the following card-selection view on the same safe frame.
         var owner = Board.Instance;
-        if (!IOSDisplayAdapter.UsesLetterbox && owner != null && !owner.isIZ && UsesStandardBattleFrame(owner))
+        if (!IOSDisplayAdapter.UsesLetterbox && owner != null && !owner.isIZ && !owner.IsMaLiangBoard
+            && !owner.boardTag.isFruitNinjia && UsesStandardBattleFrame(owner))
             return targetX;
 
         return targetX - Mathf.Abs(offset);
