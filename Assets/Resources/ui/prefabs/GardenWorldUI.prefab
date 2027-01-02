@@ -386,6 +386,7 @@ GameObject:
   - component: {fileID: 114499726237547504}
   - component: {fileID: 61658330495870062}
   - component: {fileID: 114703931505913403}
+  - component: {fileID: 114900000000000001}
   m_Layer: 5
   m_Name: Back
   m_TagString: Untagged
@@ -2663,3 +2664,16 @@ RectTransform:
   m_AnchoredPosition: {x: -43.4, y: -1.7}
   m_SizeDelta: {x: 100, y: 100}
   m_Pivot: {x: 0.5, y: 0.5}
+
+--- !u!114 &114900000000000001
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1161607090078389}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7d9f3b2a4c6e4f1a9b8c0d2e5f7a1c3b, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
