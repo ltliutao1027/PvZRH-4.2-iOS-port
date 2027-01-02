@@ -134,8 +134,15 @@ public class InGameUI_IZ : BaseMenu
         if (!buttonsBound && zombieCardButton != null)
         {
             buttonsBound = true;
+            // The IZ HUD reuses the compact yellow-outline button for both
+            // Pause and ZombieCard. Mark the source before cloning so both
+            // controls inherit the shared touch-target policy.
+            if (zombieCardButton.GetComponent<CompactYellowButtonTouchTarget>() == null)
+                zombieCardButton.gameObject.AddComponent<CompactYellowButtonTouchTarget>();
             pauseButton = Instantiate(zombieCardButton.gameObject, transform, false);
             pauseButton.name = "Pause";
+            if (pauseButton.GetComponent<CompactYellowButtonTouchTarget>() == null)
+                pauseButton.AddComponent<CompactYellowButtonTouchTarget>();
             var label = pauseButton.GetComponentInChildren<TextMeshProUGUI>();
             if (label != null) label.text = "暂停";
             InGameHudControls.BindButton(pauseButton, PauseGame);
