@@ -168,7 +168,7 @@ public sealed class BoardViewportController : MonoBehaviour
         foreach (var renderer in owner.GetComponentsInChildren<Renderer>(true))
         {
             if (renderer == null || !renderer.enabled || !renderer.gameObject.activeInHierarchy
-                || renderer is ParticleSystemRenderer || renderer is TrailRenderer || renderer is LineRenderer)
+                || !IsBackgroundCoverageRenderer(renderer))
                 continue;
             Bounds art = renderer.bounds;
             if (art.size.x <= 0f || art.size.y <= 0f) continue;
@@ -180,15 +180,36 @@ public sealed class BoardViewportController : MonoBehaviour
         return found ? bounds : new Rect(-4.5f, -2.5f, 9f, 5f);
     }
 
+    private static bool IsBackgroundCoverageRenderer(Renderer renderer)
+    {
+        if (!(renderer is SpriteRenderer) && !(renderer is MeshRenderer)) return false;
+        // Only authored backdrop layers define the camera frame. Props, fog strips,
+        // trees, flames, shadows and gameplay actors may intentionally sit outside
+        // the visible lawn and must never zoom the whole scene out.
+        string name = renderer.gameObject.name;
+        return string.Equals(name, "bg", System.StringComparison.OrdinalIgnoreCase)
+            || string.Equals(name, "background", System.StringComparison.OrdinalIgnoreCase)
+            || string.Equals(name, "back", System.StringComparison.OrdinalIgnoreCase)
+            || string.Equals(name, "ground", System.StringComparison.OrdinalIgnoreCase)
+            || string.Equals(name, "land", System.StringComparison.OrdinalIgnoreCase)
+            || string.Equals(name, "water", System.StringComparison.OrdinalIgnoreCase)
+            || string.Equals(name, "floor", System.StringComparison.OrdinalIgnoreCase)
+            || string.Equals(name, "terrain", System.StringComparison.OrdinalIgnoreCase)
+            || string.Equals(name, "background_chess_1", System.StringComparison.OrdinalIgnoreCase);
+    }
+
     private static Rect IncludeSceneArtwork(Board owner)
     {
         Rect area = owner.SceneLayout.Bounds;
-        if (owner.SceneLayout.Type == SceneType.AutoChess)
+        foreach (var renderer in owner.GetComponentsInChildren<Renderer>(true))
         {
-            var sprite = owner.transform.Find("GardenBattle/background_chess_1")?.GetComponent<SpriteRenderer>();
-            if (sprite != null) area = Include(area, sprite.bounds);
+            if (renderer == null || !renderer.enabled || !renderer.gameObject.activeInHierarchy
+                || !IsBackgroundCoverageRenderer(renderer))
+                continue;
+            area = Include(area, renderer.bounds);
         }
-        else if (owner.SceneLayout.Type == SceneType.PVPScaryPot)
+
+        if (owner.SceneLayout.Type == SceneType.PVPScaryPot)
         {
             foreach (var label in owner.GetComponentsInChildren<TextMeshPro>())
             {
@@ -203,17 +224,10 @@ public sealed class BoardViewportController : MonoBehaviour
 
     private static Rect IncludeCameraCoverageArtwork(Board owner)
     {
-        Rect area = IncludeSceneArtwork(owner);
-        // The board grid is not necessarily the full background sprite extent.
-        // Use the actual map renderers to bound the intro sweep and wide-map pan.
-        foreach (var renderer in owner.GetComponentsInChildren<Renderer>(true))
-        {
-            if (renderer == null || !renderer.enabled || !renderer.gameObject.activeInHierarchy
-                || renderer is ParticleSystemRenderer || renderer is TrailRenderer || renderer is LineRenderer)
-                continue;
-            area = Include(area, renderer.bounds);
-        }
-        return area;
+        // Framing and pan limits must use the same authored background envelope.
+        // Including every Renderer here admitted off-screen props and repeated fog
+        // tiles into the camera bounds, producing extreme zoom-out on some modes.
+        return IncludeSceneArtwork(owner);
     }
 
     private static Rect Include(Rect area, Bounds art)
