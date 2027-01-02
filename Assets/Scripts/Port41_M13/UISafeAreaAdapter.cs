@@ -649,6 +649,10 @@ public sealed class UISafeAreaAdapter : MonoBehaviour, ICanvasRaycastFilter
             if (control.enabled) yield return control.targetGraphic;
         foreach (var control in GetComponentsInChildren<UIButton>(true))
             if (control.enabled) yield return control.HitGraphic;
+        // Legacy UIBtn controls (including BackToIndex, PageBtn and OptionBtn)
+        // also contribute to the authored content bounds used by adaptive layout.
+        foreach (var control in GetComponentsInChildren<UIBtn>(true))
+            if (control.enabled) yield return control.GetComponent<Graphic>();
         foreach (var control in GetComponentsInChildren<TheButton>(true))
             if (control.enabled) yield return control.HitGraphic;
         if (!titleScreen) yield break;
