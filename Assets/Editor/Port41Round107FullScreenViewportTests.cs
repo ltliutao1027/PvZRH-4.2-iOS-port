@@ -25,6 +25,7 @@ public static class Port41Round107FullScreenViewportTests
         VerifyPanCoverage(new Vector2Int(2796, 1290));
         VerifyPanCoverage(new Vector2Int(2868, 1320));
         VerifyLegacyModeIntroCoverage();
+        VerifyLegacyPlayableGridBounds();
         VerifySeedLibraryLeftInset();
         VerifyAuthoredMenuLayoutRestore();
         VerifyAutoChessPresentation(new Vector2Int(2048, 1536), "iPad AutoChess 4:3");
@@ -199,6 +200,34 @@ public static class Port41Round107FullScreenViewportTests
         finally
         {
             Object.DestroyImmediate(go);
+        }
+    }
+
+    private static void VerifyLegacyPlayableGridBounds()
+    {
+        // Legacy five-row boards use the authored row centers (2.6, 1.2, ...).
+        // Artwork can extend much farther down on roof/snow stages; it must not
+        // move the camera's playable frame or hide the first spawn lane.
+        var fiveRows = BoardViewportController.ComputeLegacyPlayableBounds(
+            -5.5f, -5.5f + 9f * 1.35f, 2.6f, 2.6f - 4f * 1.4f, 1.35f, 1.4f);
+        Require(Mathf.Abs(fiveRows.yMax - 3.3f) < .001f
+            && Mathf.Abs(fiveRows.yMin + 3.7f) < .001f,
+            "E107 legacy five-row playable bounds follow the grid, not tall background artwork.");
+
+        var sixRows = BoardViewportController.ComputeLegacyPlayableBounds(
+            -5.5f, -5.5f + 9f * 1.35f, 2.6f, 2.6f - 5f * 1.4f, 1.35f, 1.4f);
+        Require(Mathf.Abs(sixRows.height - 8.4f) < .001f
+            && sixRows.yMax > fiveRows.yMax && sixRows.yMin < fiveRows.yMin,
+            "E107 legacy six-row boards retain their additional top and bottom lane extent.");
+        foreach (var size in new[] { new Vector2Int(2796, 1290), new Vector2Int(2048, 1536) })
+        {
+            var pixels = new Rect(0, 0, size.x, size.y);
+            var layout = BoardViewportController.ComputeFullScreenLayout(
+                fiveRows, pixels, pixels, false, SceneType.Roof, 5f);
+            float hudClearanceTop = layout.CenterY + layout.HalfHeight - 1.1f;
+            Require(fiveRows.yMax <= hudClearanceTop + .001f
+                && layout.CenterY - layout.HalfHeight <= fiveRows.yMin + .001f,
+                $"E107 {size.x}x{size.y} legacy roof/snow framing leaves the first lane below the seed bank and keeps the lower grid visible.");
         }
     }
 
