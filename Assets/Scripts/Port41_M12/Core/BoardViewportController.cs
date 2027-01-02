@@ -110,9 +110,9 @@ public sealed class BoardViewportController : MonoBehaviour
             // oversized backdrop renderers must not zoom the entire scene out and
             // expose unused pixels above or below the actual board.
             controller.presentationBounds = controller.legacyTracking
-                ? IncludeLegacyArtwork(owner) : owner.SceneLayout.Bounds;
+                ? ComputeLegacyPlayableBounds(owner) : owner.SceneLayout.Bounds;
             controller.cameraCoverageBounds = controller.legacyTracking
-                ? controller.presentationBounds : IncludeCameraCoverageArtwork(owner);
+                ? IncludeLegacyArtwork(owner) : IncludeCameraCoverageArtwork(owner);
             controller.ApplyLayout(true);
         }
     }
@@ -152,8 +152,11 @@ public sealed class BoardViewportController : MonoBehaviour
         controller.horizontalPan = false;
         controller.legacyTracking = true;
         controller.trackedSceneType = (SceneType)UIMgr.GetSceneType(GameAPP.theBoardType, GameAPP.theBoardLevel);
-        controller.presentationBounds = IncludeLegacyArtwork(owner);
-        controller.cameraCoverageBounds = controller.presentationBounds;
+        // Legacy background renderers are coverage metadata, not the playable
+        // frame. Use the actual legacy grid rows/columns to place the camera so
+        // oversized roof/snow artwork cannot shift the top spawn lane behind HUD.
+        controller.presentationBounds = ComputeLegacyPlayableBounds(owner);
+        controller.cameraCoverageBounds = IncludeLegacyArtwork(owner);
         controller.previousProjection = camera.orthographic;
         controller.previousSize = camera.orthographicSize;
         controller.previousPosition = camera.transform.position;
@@ -171,6 +174,26 @@ public sealed class BoardViewportController : MonoBehaviour
                 && IsBackgroundCoverageRenderer(owner, renderer) && renderer.bounds.size.x > 0f && renderer.bounds.size.y > 0f)
                 return true;
         return false;
+    }
+
+    internal static Rect ComputeLegacyPlayableBounds(Board owner)
+    {
+        if (owner == null) return new Rect(-4.5f, -2.5f, 9f, 5f);
+
+        int columns = owner.boxType != null ? owner.boxType.GetLength(0) : 10;
+        int rows = Mathf.Clamp(owner.roadNum, 1,
+            owner.boxType != null ? owner.boxType.GetLength(1) : 6);
+        float firstX = Lawnf.GetBoxXFromColumn(0);
+        float lastX = Lawnf.GetBoxXFromColumn(Mathf.Max(0, columns - 1));
+        float firstY = Lawnf.GetBoxYFromRow(0);
+        float lastY = Lawnf.GetBoxYFromRow(rows - 1);
+        const float defaultCellWidth = 1.35f;
+        const float defaultCellHeight = 1.4f;
+        return Rect.MinMaxRect(
+            Mathf.Min(firstX, lastX) - defaultCellWidth * 0.5f,
+            Mathf.Min(firstY, lastY) - defaultCellHeight * 0.5f,
+            Mathf.Max(firstX, lastX) + defaultCellWidth * 0.5f,
+            Mathf.Max(firstY, lastY) + defaultCellHeight * 0.5f);
     }
 
     private static Rect IncludeLegacyArtwork(Board owner)
@@ -421,7 +444,7 @@ public sealed class BoardViewportController : MonoBehaviour
             ? ComputeLayout(bounds, pixels, safe, horizontalPan, SpecialBoardMinimumHalfHeight)
             : ComputeFullScreenLayout(bounds, pixels, IOSDisplayAdapter.SafeArea,
                 horizontalPan || legacyTracking, sceneType,
-                legacyTracking ? Mathf.Min(5f, Mathf.Max(0.1f, bounds.height * 0.5f)) : 5f);
+                5f);
         if ((horizontalPan || legacyTracking) && !rhythmStage)
             nextLayout = WithPanBounds(nextLayout, cameraCoverageBounds);
         if (captureCount > 0 && (lastPixelRect != pixels || lastSafeArea != safeArea || lastLetterbox != letterbox
