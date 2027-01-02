@@ -390,21 +390,6 @@ public class InGameUI : BaseMenu
                 button.gameObject.AddComponent<CompactYellowButtonTouchTarget>();
         }
 
-        // SlowTrigger owns its UIButton/Collider2D on the parent, while its
-        // yellow-outline Graphic is a child. Mark the parent so the child's
-        // EventSystem raycast area receives the shared compact-button padding.
-        var slowTrigger = transform.Find("LeftButtons/SlowTrigger");
-        var slowRect = slowTrigger as RectTransform;
-        var slowGraphic = slowTrigger != null
-            ? slowTrigger.Find("SlowTrigger_1")?.GetComponent<Image>()
-            : null;
-        if (slowTrigger != null && slowTrigger.GetComponent<SlowTrigger>() != null
-            && slowRect != null && slowGraphic != null && slowGraphic.raycastTarget
-            && slowGraphic.sprite != null
-            && Mathf.Abs(slowRect.sizeDelta.x - 125f) <= 0.5f
-            && Mathf.Abs(slowRect.sizeDelta.y - 52f) <= 0.5f
-            && slowTrigger.GetComponent<CompactYellowButtonTouchTarget>() == null)
-            slowTrigger.gameObject.AddComponent<CompactYellowButtonTouchTarget>();
     }
 
     public void OnLookZombieButtonClicked()
