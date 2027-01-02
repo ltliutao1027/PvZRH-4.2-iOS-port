@@ -144,6 +144,17 @@ public sealed class UISafeAreaAdapter : MonoBehaviour, ICanvasRaycastFilter
                 && TouchTargetAdapter.IsBottomEdgeControl(hit))
                 control.transform.SetAsLastSibling();
         }
+        // UIBtn is a separate legacy input component (not a UIButton subclass).
+        // ZumaBtn and other UIBtn controls can carry the same explicit marker,
+        // so include their root Graphic in the shared touch-target policy too.
+        foreach (var control in GetComponentsInChildren<UIBtn>(true))
+        {
+            var hit = control.GetComponent<Graphic>();
+            EnsureTouchTarget(hit);
+            if (control.GetComponent<CompactYellowButtonTouchTarget>() != null
+                && TouchTargetAdapter.IsBottomEdgeControl(hit))
+                control.transform.SetAsLastSibling();
+        }
         foreach (var control in GetComponentsInChildren<TheButton>(true))
             EnsureTouchTarget(control.HitGraphic);
         foreach (var control in GetComponentsInChildren<CardUI>(true))
