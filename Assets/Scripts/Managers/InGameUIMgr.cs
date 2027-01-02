@@ -387,7 +387,8 @@ public class InGameUIMgr : MonoBehaviour
 		InGameHudControls.Pin(authoredHud.ConveyorBelt, transform, topLeft, new Vector2(8, -bankInset), bankScale);
 		bool mobileLandscape = Application.isMobilePlatform && IOSDisplayAdapter.UsesStretch
 			&& IOSDisplayAdapter.ViewportSize.x > IOSDisplayAdapter.ViewportSize.y;
-		float cornerInset = mobileLandscape ? 64f : 12f;
+		// Keep the top-right battle controls clear of the tool row while retaining a safe inset.
+		float cornerInset = mobileLandscape ? 52f : 12f;
 		// Keep authored HUD dimensions instead of forcing oversized 124x112 controls.
 		const float cornerWidth = 125f;
 		const float cornerHeight = 52f;
@@ -411,14 +412,16 @@ public class InGameUIMgr : MonoBehaviour
 		float toolScale = Mathf.Clamp(bankScale * 1.02f, 0.85f, maxToolScale);
 		float toolStride = Mathf.Max(toolWidth * toolScale + toolGap, (minTouchPx + 4f) / canvasScale);
 		float lastToolWidth = Mathf.Max(toolWidth * toolScale, minTouchPx / canvasScale);
-		float toolY = -bankInset;
+		// Drop the shovel / glove / hammer / cart row slightly without moving the seed bank or HUD root.
+		const float toolDrop = 12f;
+		float toolY = -bankInset - toolDrop;
 		if (activeToolCount > 0 && toolStartX + (activeToolCount - 1) * toolStride + lastToolWidth > rowEnd + 0.01f)
 		{
 			toolStartX = 8f;
 			toolScale = 0.85f;
 			toolStride = Mathf.Max(toolWidth * toolScale + toolGap, (minTouchPx + 6f) / canvasScale);
 			float upwardPad = Mathf.Max(0f, (minTouchPx / canvasScale - 70f * toolScale) * 0.5f);
-			toolY = -bankInset - bankHeightUnscaled * bankScale - upwardPad - 14f;
+			toolY = -bankInset - toolDrop - bankHeightUnscaled * bankScale - upwardPad - 14f;
 		}
 		float toolX = toolStartX;
 		for (int i = 0; i < activeToolCount; i++)
