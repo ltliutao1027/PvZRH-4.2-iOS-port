@@ -100,6 +100,17 @@ public sealed class BoardViewportController : MonoBehaviour
         && (owner.SceneLayout?.UsesStandardLawn ?? (owner.roadNum <= 6 && !owner.isTowerDefense))
         && !owner.TryGetComponent<AutoChess.RoundManager>(out _);
 
+    private bool ShouldAlignStandardLawnArtwork(Board owner)
+    {
+        if (owner == null) return false;
+        if (owner.SceneLayout != null)
+            return owner.SceneLayout.UsesStandardLawn && !owner.SceneLayout.IsRoof
+                && !owner.SceneLayout.HasSnow && !owner.SceneLayout.HasFog;
+        if (!legacyTracking || !UsesStandardBattleFrame(owner)) return false;
+        return trackedSceneType == SceneType.Day || trackedSceneType == SceneType.Pool
+            || trackedSceneType == SceneType.Night || trackedSceneType == SceneType.Night_6;
+    }
+
     internal static void RefreshModeFraming(Board owner)
     {
         var camera = Camera.main;
@@ -486,7 +497,7 @@ public sealed class BoardViewportController : MonoBehaviour
             : ComputeFullScreenLayout(bounds, pixels, IOSDisplayAdapter.SafeArea,
                 horizontalPan || legacyTracking, sceneType,
                 5f);
-        if (!letterbox && !rhythmStage && UsesStandardBattleFrame(board))
+        if (!letterbox && !rhythmStage && ShouldAlignStandardLawnArtwork(board))
         {
             float coveredCenterY = ComputeStandardLawnCenterY(
                 nextLayout.CenterY, nextLayout.HalfHeight, backgroundArtworkBounds);
