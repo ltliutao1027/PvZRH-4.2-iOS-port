@@ -143,7 +143,7 @@ public sealed class BoardViewportController : MonoBehaviour
 
     public static BoardViewportController AttachLegacy(Board owner, Camera camera)
     {
-        if (owner == null || camera == null || owner.SceneLayout != null) return null;
+        if (owner == null || camera == null || owner.SceneLayout != null || !HasLegacyArtwork(owner)) return null;
         if (!camera.TryGetComponent<BoardViewportController>(out var controller))
             controller = camera.gameObject.AddComponent<BoardViewportController>();
         controller.Release();
@@ -162,6 +162,15 @@ public sealed class BoardViewportController : MonoBehaviour
         controller.enabled = true;
         controller.ApplyLayout(true);
         return controller;
+    }
+
+    private static bool HasLegacyArtwork(Board owner)
+    {
+        foreach (var renderer in owner.GetComponentsInChildren<Renderer>(true))
+            if (renderer != null && renderer.enabled && renderer.gameObject.activeInHierarchy
+                && IsBackgroundCoverageRenderer(owner, renderer) && renderer.bounds.size.x > 0f && renderer.bounds.size.y > 0f)
+                return true;
+        return false;
     }
 
     private static Rect IncludeLegacyArtwork(Board owner)

@@ -336,6 +336,9 @@ public partial class Board : MonoBehaviour
 			isNight = true;
 		}
 		EnsureGridSystem();
+		// Legacy boards do not pass through SceneManager.TryCreateBoard, so attach
+		// the renderer-aware viewport controller after their authored setup is ready.
+		BoardViewportController.AttachLegacy(this, Camera.main);
 	}
 
 	private void Start()
