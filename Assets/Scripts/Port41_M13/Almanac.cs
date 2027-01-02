@@ -64,8 +64,24 @@ public class Almanac : BaseMenu
     protected override void Awake()
     {
         base.Awake();
+        MarkCompactBottomButtons();
         Init();
         SetPreviewVisibility();
+    }
+
+    private void MarkCompactBottomButtons()
+    {
+        // These five controls form the compact yellow-outline row at the bottom
+        // of AlmanacMenu. Mark only this row; the large plant/zombie panels and
+        // their internal controls keep their authored hit geometry.
+        string[] names = { "Goback", "BanAnim", "More", "Buff", "ShootingAlmanacButton" };
+        var compact = new HashSet<string>(names);
+        foreach (var button in GetComponentsInChildren<UIButton>(true))
+        {
+            if (button != null && compact.Contains(button.gameObject.name)
+                && button.GetComponent<CompactYellowButtonTouchTarget>() == null)
+                button.gameObject.AddComponent<CompactYellowButtonTouchTarget>();
+        }
     }
 
     public void Init()
