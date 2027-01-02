@@ -386,6 +386,7 @@ GameObject:
   - component: {fileID: 114499726237547504}
   - component: {fileID: 61658330495870062}
   - component: {fileID: 114703931505913403}
+  - component: {fileID: 114900000000000001}
   m_Layer: 5
   m_Name: Back
   m_TagString: Untagged
@@ -404,7 +405,7 @@ GameObject:
   - component: {fileID: 224121005239445321}
   - component: {fileID: 222806657225351454}
   - component: {fileID: 114704330047573733}
-  - component: {fileID: 114900000000000001}\n  m_Layer: 5
+  m_Layer: 5
   m_Name: text
   m_TagString: Untagged
   m_Icon: {fileID: 0}
