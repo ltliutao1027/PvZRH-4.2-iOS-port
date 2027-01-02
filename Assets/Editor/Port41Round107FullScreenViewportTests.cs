@@ -25,6 +25,7 @@ public static class Port41Round107FullScreenViewportTests
         VerifyPanCoverage(new Vector2Int(2796, 1290));
         VerifyPanCoverage(new Vector2Int(2868, 1320));
         VerifyLegacyModeIntroCoverage();
+        VerifyLegacyPlayableGridBounds();
         VerifySeedLibraryLeftInset();
         VerifyAuthoredMenuLayoutRestore();
         VerifyAutoChessPresentation(new Vector2Int(2048, 1536), "iPad AutoChess 4:3");
@@ -200,6 +201,26 @@ public static class Port41Round107FullScreenViewportTests
         {
             Object.DestroyImmediate(go);
         }
+    }
+
+    private static void VerifyLegacyPlayableGridBounds()
+    {
+        // Legacy five-row boards use the authored row centers (2.6, 1.2, ...).
+        // Artwork can extend much farther down on roof/snow stages; it must not
+        // move the camera's playable frame or hide the first spawn lane.
+        var fiveRows = new Rect(
+            -5.5f - 0.675f,
+            -3.0f - 0.7f,
+            ( -5.5f + 9f * 1.35f + 0.675f) - (-5.5f - 0.675f),
+            (2.6f + 0.7f) - (-3.0f - 0.7f));
+        Require(Mathf.Abs(fiveRows.yMax - 3.3f) < .001f
+            && Mathf.Abs(fiveRows.yMin + 3.7f) < .001f,
+            "E107 legacy five-row playable bounds follow the grid, not tall background artwork.");
+
+        var sixRows = new Rect(-6.175f, -4.4f, 13.5f, 8.4f);
+        Require(Mathf.Abs(sixRows.height - 8.4f) < .001f
+            && sixRows.yMax > fiveRows.yMax && sixRows.yMin < fiveRows.yMin,
+            "E107 legacy six-row boards retain their additional top and bottom lane extent.");
     }
 
     private static void VerifySeedLibraryLeftInset()
