@@ -105,9 +105,13 @@ public sealed class BoardViewportController : MonoBehaviour
         if (owner == null) return false;
         if (owner.SceneLayout != null)
             return owner.SceneLayout.UsesStandardLawn && !owner.SceneLayout.IsRoof
-                && !owner.SceneLayout.HasSnow && !owner.SceneLayout.HasFog;
+                && !owner.SceneLayout.HasSnow;
         if (!legacyTracking || !UsesStandardBattleFrame(owner)) return false;
-        return trackedSceneType == SceneType.Day || trackedSceneType == SceneType.Pool
+        // NightPool is the legacy fog lawn. FogBlock is also used by older
+        // generated fog variants whose scene enum is shared with a base lawn.
+        bool fogLawn = trackedSceneType == SceneType.NightPool
+            || owner.GetComponentInChildren<FogBlock>(true) != null;
+        return fogLawn || trackedSceneType == SceneType.Day || trackedSceneType == SceneType.Pool
             || trackedSceneType == SceneType.Night || trackedSceneType == SceneType.Night_6;
     }
 
