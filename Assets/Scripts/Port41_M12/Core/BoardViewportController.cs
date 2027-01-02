@@ -209,7 +209,7 @@ public sealed class BoardViewportController : MonoBehaviour
         return ComputeLegacyPlayableBounds(firstX, lastX, firstY, lastY, 1.35f, 1.4f);
     }
 
-    internal static Rect ComputeLegacyPlayableBounds(float firstX, float lastX,
+    public static Rect ComputeLegacyPlayableBounds(float firstX, float lastX,
         float firstY, float lastY, float cellWidth, float rowHeight)
     {
         float halfWidth = Mathf.Max(0f, cellWidth) * 0.5f;
@@ -241,7 +241,7 @@ public sealed class BoardViewportController : MonoBehaviour
         return found ? bounds : default;
     }
 
-    internal static float ComputeStandardLawnCenterY(float boardCenterY, float halfHeight, Rect artworkBounds)
+    public static float ComputeStandardLawnCenterY(float boardCenterY, float halfHeight, Rect artworkBounds)
     {
         // Correct only a small framing mismatch when real background artwork can cover
         // the complete camera viewport. Keep zoom and grid coordinates unchanged.
