@@ -32,12 +32,13 @@ public partial class InitBoard : MonoBehaviour
 		CancelInvoke(nameof(ReadySetPlant));
 		_readySetPlantStarted = false;
 		Camera camera = Camera.main;
-		// Stretch-mode legacy boards already use the global projection and authored
-		// intro camera path. Replacing that camera with renderer-derived legacy bounds
-		// can center the view on partial artwork and expose large black regions.
-		// Keep legacy camera tracking only for non-stretch layouts.
-		if (!IOSDisplayAdapter.UsesStretch && board != null && board.SceneLayout == null
-			&& (GameAPP.theBoardType == (int)LevelType.Challenge || GameAPP.theBoardType == (int)LevelType.Survival))
+		// Legacy standard lawns have no SceneLayout metadata. Track their actual
+		// rendered artwork in stretch mode as well, so roof/pool backgrounds can be
+		// vertically fitted instead of leaving the unused part of the camera frame black.
+		// Keep the separate I-Zombie, MaLiang, FruitNinja and special-mode camera paths.
+		if (IOSDisplayAdapter.UsesStretch && board != null && board.SceneLayout == null
+			&& !board.isIZ && !IsMaLiangLevel && !IsFruitNinjaLevel
+			&& BoardViewportController.UsesStandardBattleFrame(board))
 			BoardViewportController.AttachLegacy(board, camera);
 		if (IOSDisplayAdapter.UsesLetterbox && camera.orthographic && BoardViewportController.UsesStandardBattleFrame(board))
 			camera.orthographicSize = IOSDisplayAdapter.BattleOrthoSize;
