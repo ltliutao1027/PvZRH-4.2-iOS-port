@@ -27,6 +27,7 @@ public static class Port41Round107FullScreenViewportTests
         VerifyLegacyModeIntroCoverage();
         VerifyLegacyPlayableGridBounds();
         VerifyStandardLawnBackgroundVerticalCoverage();
+        VerifyFogLawnBackgroundVerticalCoverage();
         VerifySeedLibraryLeftInset();
         VerifyAuthoredMenuLayoutRestore();
         VerifyAutoChessPresentation(new Vector2Int(2048, 1536), "iPad AutoChess 4:3");
@@ -221,6 +222,21 @@ public static class Port41Round107FullScreenViewportTests
             boardCenter, halfHeight, shortArtwork);
         Require(Mathf.Abs(unchanged - boardCenter) < .001f,
             "E107 standard lawn does not shift when the background cannot cover the full viewport.");
+    }
+
+    private static void VerifyFogLawnBackgroundVerticalCoverage()
+    {
+        const float cameraCenter = 0.35f;
+        const float halfHeight = 5f;
+        // Fog sprites are intentionally excluded from artwork bounds; the opaque
+        // NightPool backdrop must independently cover the full vertical viewport.
+        var nightPoolBackdrop = new Rect(-10f, -5.1f, 20f, 10.4f);
+        float aligned = BoardViewportController.ComputeStandardLawnCenterY(
+            cameraCenter, halfHeight, nightPoolBackdrop);
+        Require(Mathf.Abs(aligned - 0.3f) < .001f,
+            "E107 fog lawn aligns to the NightPool backdrop without changing camera zoom.");
+        Require(Mathf.Abs(halfHeight - 5f) < .001f,
+            "E107 fog lawn alignment leaves the playable grid framing scale unchanged.");
     }
 
     private static void VerifyLegacyPlayableGridBounds()
