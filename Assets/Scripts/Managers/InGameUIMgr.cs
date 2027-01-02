@@ -388,7 +388,7 @@ public class InGameUIMgr : MonoBehaviour
 		bool mobileLandscape = Application.isMobilePlatform && IOSDisplayAdapter.UsesStretch
 			&& IOSDisplayAdapter.ViewportSize.x > IOSDisplayAdapter.ViewportSize.y;
 		// Keep the top-right battle controls clear of the tool row while retaining a safe inset.
-		float cornerInset = mobileLandscape ? 52f : 12f;
+		float cornerInset = mobileLandscape ? 44f : 12f;
 		// Keep authored HUD dimensions instead of forcing oversized 124x112 controls.
 		const float cornerWidth = 125f;
 		const float cornerHeight = 52f;
