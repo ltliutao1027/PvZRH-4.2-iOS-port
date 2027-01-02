@@ -74,7 +74,8 @@ public sealed class BoardViewportController : MonoBehaviour
             // SceneFactory boards already have renderer-aware coverage bounds.
             // Use their computed frame for the intro and card-selection camera,
             // rather than falling back to the legacy fixed -1-to-5 sweep.
-            position.x = ClampCenterX(controller.targetX, controller.currentLayout, false);
+            position.x = ClampIntroPanStartX(controller.targetX, 0f,
+                controller.cameraCoverageBounds, controller.currentLayout.WorldWidth);
             position.y = controller.currentLayout.CenterY;
             return true;
         }
