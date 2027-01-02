@@ -105,8 +105,12 @@ public sealed class BoardViewportController : MonoBehaviour
         if (camera != null && camera.TryGetComponent<BoardViewportController>(out var controller)
             && controller.IsTrackingLayout && controller.board == owner)
         {
+            // Keep the camera's zoom frame tied to the authored playable layout.
+            // Artwork bounds are used only for horizontal pan limits: decorative or
+            // oversized backdrop renderers must not zoom the entire scene out and
+            // expose unused pixels above or below the actual board.
             controller.presentationBounds = controller.legacyTracking
-                ? IncludeLegacyArtwork(owner) : IncludeCameraCoverageArtwork(owner);
+                ? IncludeLegacyArtwork(owner) : owner.SceneLayout.Bounds;
             controller.cameraCoverageBounds = controller.legacyTracking
                 ? controller.presentationBounds : IncludeCameraCoverageArtwork(owner);
             controller.ApplyLayout(true);
@@ -122,12 +126,11 @@ public sealed class BoardViewportController : MonoBehaviour
         controller.board = owner;
         controller.view = camera;
         controller.horizontalPan = horizontalPan;
-        // Use the rendered scene artwork for vertical as well as horizontal coverage.
-        // SceneLayout.Bounds describes playable grid cells, not necessarily the full
-        // background art; fitting only to the grid can expose black bands on tall or
-        // decorated scenes (including travel and special scene variants).
-        controller.presentationBounds = IncludeCameraCoverageArtwork(owner);
-        controller.cameraCoverageBounds = controller.presentationBounds;
+        // Fit the vertical and zoom frame to the authored playable layout. Keep
+        // rendered artwork as a separate horizontal coverage envelope for panning;
+        // large decorative/backdrop renderers must not increase orthographic size.
+        controller.presentationBounds = owner.SceneLayout.Bounds;
+        controller.cameraCoverageBounds = IncludeCameraCoverageArtwork(owner);
         controller.previousProjection = camera.orthographic;
         controller.previousSize = camera.orthographicSize;
         controller.previousPosition = camera.transform.position;
