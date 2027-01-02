@@ -33,6 +33,7 @@ public sealed class BoardViewportController : MonoBehaviour
     private SceneType trackedSceneType;
     private Rect presentationBounds;
     private Rect cameraCoverageBounds;
+    private Rect backgroundArtworkBounds;
     private bool previousProjection;
     private float previousSize;
     private Vector3 previousPosition;
@@ -99,6 +100,17 @@ public sealed class BoardViewportController : MonoBehaviour
         && (owner.SceneLayout?.UsesStandardLawn ?? (owner.roadNum <= 6 && !owner.isTowerDefense))
         && !owner.TryGetComponent<AutoChess.RoundManager>(out _);
 
+    private bool ShouldAlignStandardLawnArtwork(Board owner)
+    {
+        if (owner == null) return false;
+        if (owner.SceneLayout != null)
+            return owner.SceneLayout.UsesStandardLawn && !owner.SceneLayout.IsRoof
+                && !owner.SceneLayout.HasSnow && !owner.SceneLayout.HasFog;
+        if (!legacyTracking || !UsesStandardBattleFrame(owner)) return false;
+        return trackedSceneType == SceneType.Day || trackedSceneType == SceneType.Pool
+            || trackedSceneType == SceneType.Night || trackedSceneType == SceneType.Night_6;
+    }
+
     internal static void RefreshModeFraming(Board owner)
     {
         var camera = Camera.main;
@@ -113,6 +125,7 @@ public sealed class BoardViewportController : MonoBehaviour
                 ? ComputeLegacyPlayableBounds(owner) : owner.SceneLayout.Bounds;
             controller.cameraCoverageBounds = controller.legacyTracking
                 ? IncludeLegacyArtwork(owner) : IncludeCameraCoverageArtwork(owner);
+            controller.backgroundArtworkBounds = GetBackgroundArtworkBounds(owner);
             controller.ApplyLayout(true);
         }
     }
@@ -131,6 +144,7 @@ public sealed class BoardViewportController : MonoBehaviour
         // large decorative/backdrop renderers must not increase orthographic size.
         controller.presentationBounds = owner.SceneLayout.Bounds;
         controller.cameraCoverageBounds = IncludeCameraCoverageArtwork(owner);
+        controller.backgroundArtworkBounds = GetBackgroundArtworkBounds(owner);
         controller.previousProjection = camera.orthographic;
         controller.previousSize = camera.orthographicSize;
         controller.previousPosition = camera.transform.position;
@@ -157,6 +171,7 @@ public sealed class BoardViewportController : MonoBehaviour
         // oversized roof/snow artwork cannot shift the top spawn lane behind HUD.
         controller.presentationBounds = ComputeLegacyPlayableBounds(owner);
         controller.cameraCoverageBounds = IncludeLegacyArtwork(owner);
+        controller.backgroundArtworkBounds = GetBackgroundArtworkBounds(owner);
         controller.previousProjection = camera.orthographic;
         controller.previousSize = camera.orthographicSize;
         controller.previousPosition = camera.transform.position;
@@ -200,6 +215,37 @@ public sealed class BoardViewportController : MonoBehaviour
             Mathf.Min(firstY, lastY) - halfHeight,
             Mathf.Max(firstX, lastX) + halfWidth,
             Mathf.Max(firstY, lastY) + halfHeight);
+    }
+
+    private static Rect GetBackgroundArtworkBounds(Board owner)
+    {
+        bool found = false;
+        Rect bounds = default;
+        foreach (var renderer in owner.GetComponentsInChildren<Renderer>(true))
+        {
+            if (renderer == null || !renderer.enabled || !renderer.gameObject.activeInHierarchy
+                || !IsBackgroundCoverageRenderer(owner, renderer))
+                continue;
+            Bounds art = renderer.bounds;
+            if (art.size.x <= 0f || art.size.y <= 0f) continue;
+            bounds = found
+                ? Rect.MinMaxRect(Mathf.Min(bounds.xMin, art.min.x), Mathf.Min(bounds.yMin, art.min.y),
+                    Mathf.Max(bounds.xMax, art.max.x), Mathf.Max(bounds.yMax, art.max.y))
+                : Rect.MinMaxRect(art.min.x, art.min.y, art.max.x, art.max.y);
+            found = true;
+        }
+        return found ? bounds : default;
+    }
+
+    internal static float ComputeStandardLawnCenterY(float boardCenterY, float halfHeight, Rect artworkBounds)
+    {
+        // Correct only a small framing mismatch when real background artwork can cover
+        // the complete camera viewport. Keep zoom and grid coordinates unchanged.
+        if (halfHeight <= 0f || artworkBounds.height < halfHeight * 2f) return boardCenterY;
+        float minimumCenter = artworkBounds.yMin + halfHeight;
+        float maximumCenter = artworkBounds.yMax - halfHeight;
+        float coveredCenter = Mathf.Clamp(boardCenterY, minimumCenter, maximumCenter);
+        return boardCenterY + Mathf.Clamp(coveredCenter - boardCenterY, -0.2f, 0.2f);
     }
 
     private static Rect IncludeLegacyArtwork(Board owner)
@@ -451,6 +497,14 @@ public sealed class BoardViewportController : MonoBehaviour
             : ComputeFullScreenLayout(bounds, pixels, IOSDisplayAdapter.SafeArea,
                 horizontalPan || legacyTracking, sceneType,
                 5f);
+        if (!letterbox && !rhythmStage && ShouldAlignStandardLawnArtwork(board))
+        {
+            float coveredCenterY = ComputeStandardLawnCenterY(
+                nextLayout.CenterY, nextLayout.HalfHeight, backgroundArtworkBounds);
+            if (!Mathf.Approximately(coveredCenterY, nextLayout.CenterY))
+                nextLayout = new Layout(nextLayout.HalfHeight, coveredCenterY,
+                    nextLayout.HorizontalLimits, nextLayout.WorldWidth);
+        }
         if ((horizontalPan || legacyTracking) && !rhythmStage)
             nextLayout = WithPanBounds(nextLayout, cameraCoverageBounds);
         if (captureCount > 0 && (lastPixelRect != pixels || lastSafeArea != safeArea || lastLetterbox != letterbox
