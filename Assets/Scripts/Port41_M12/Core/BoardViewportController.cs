@@ -67,21 +67,28 @@ public sealed class BoardViewportController : MonoBehaviour
         if (camera == null) return false;
         bool tracking = camera.TryGetComponent<BoardViewportController>(out var controller)
             && controller.IsTrackingLayout && controller.layoutValid;
-        bool legacyTracking = tracking && controller.legacyTracking;
-        if (!IOSDisplayAdapter.UsesLetterbox && (!tracking || (!legacyTracking
-            && controller.board.SceneLayout.Type != SceneType.MidMap
-            && controller.board.SceneLayout.Type != SceneType.BilliardBallMidDay))) return false;
         if (tracking)
         {
+            // Every SceneFactory board already has renderer-aware coverage bounds.
+            // Use its computed frame for the intro and card-selection camera too,
+            // rather than falling back to the legacy fixed -1-to-5 sweep.
             position.x = ClampCenterX(controller.targetX, controller.currentLayout, false);
             position.y = controller.currentLayout.CenterY;
+            return true;
         }
-        else
+
+        var owner = Board.Instance;
+        if (IOSDisplayAdapter.UsesLetterbox
+            || (owner != null && !owner.isIZ && UsesStandardBattleFrame(owner)))
         {
+            // Legacy standard lawns have no SceneLayout coverage metadata. Keep
+            // them on the authored battle frame in stretch mode; their old fixed
+            // horizontal sweep can move beyond the roof/pool background artwork.
             position.x = StandardBattleCenterX;
             position.y = 0f;
+            return true;
         }
-        return true;
+        return false;
     }
 
     internal static bool UsesStandardBattleFrame(Board owner) => owner != null
@@ -290,6 +297,14 @@ public sealed class BoardViewportController : MonoBehaviour
         if (camera != null && camera.TryGetComponent<BoardViewportController>(out var controller)
             && controller.IsTrackingLayout && controller.layoutValid)
             return ClampIntroPanStartX(targetX, offset, controller.cameraCoverageBounds, controller.currentLayout.WorldWidth);
+
+        // In stretch mode, legacy standard lawns do not have a reliable shared
+        // renderer-bound model. A fixed pan can expose black edges, so keep the
+        // intro and the following card-selection view on the same safe frame.
+        var owner = Board.Instance;
+        if (!IOSDisplayAdapter.UsesLetterbox && owner != null && !owner.isIZ && UsesStandardBattleFrame(owner))
+            return targetX;
+
         return targetX - Mathf.Abs(offset);
     }
 
