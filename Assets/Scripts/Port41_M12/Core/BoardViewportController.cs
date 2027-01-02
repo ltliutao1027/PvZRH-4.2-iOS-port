@@ -230,10 +230,13 @@ public sealed class BoardViewportController : MonoBehaviour
     public static Layout ComputeFullScreenLayout(Rect presentationBounds, Rect pixelBounds, Rect screenSafeArea,
         bool horizontalPan, SceneType sceneType, float minimumHalfHeight = 5f)
     {
-        float originalCenterY = screenSafeArea.center.y;
-        screenSafeArea.height *= sceneType == SceneType.AutoChess ? 0.78f : 0.9f;
-        screenSafeArea.y = originalCenterY - screenSafeArea.height * 0.5f;
-        return ComputeLayout(presentationBounds, pixelBounds, screenSafeArea, horizontalPan, minimumHalfHeight);
+        // The gameplay camera renders the complete pixelRect in stretch mode.
+        // Fitting against the smaller OS safe area (and shrinking it again for
+        // HUD clearance) zooms the camera out beyond the rendered artwork,
+        // exposing black bands at the physical screen edges. HUD controls have
+        // their own safe-area adaptation, so camera coverage must use the full
+        // viewport and keep the board artwork centered in that viewport.
+        return ComputeLayout(presentationBounds, pixelBounds, pixelBounds, horizontalPan, minimumHalfHeight);
     }
 
     private static Layout ComputeLayout(Rect boardBounds, Rect pixelBounds, Rect screenSafeArea, bool horizontalPan,
