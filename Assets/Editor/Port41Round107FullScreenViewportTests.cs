@@ -219,6 +219,16 @@ public static class Port41Round107FullScreenViewportTests
         Require(Mathf.Abs(sixRows.height - 8.4f) < .001f
             && sixRows.yMax > fiveRows.yMax && sixRows.yMin < fiveRows.yMin,
             "E107 legacy six-row boards retain their additional top and bottom lane extent.");
+        foreach (var size in new[] { new Vector2Int(2796, 1290), new Vector2Int(2048, 1536) })
+        {
+            var pixels = new Rect(0, 0, size.x, size.y);
+            var layout = BoardViewportController.ComputeFullScreenLayout(
+                fiveRows, pixels, pixels, false, SceneType.Roof, 5f);
+            float hudClearanceTop = layout.CenterY + layout.HalfHeight - 1.1f;
+            Require(fiveRows.yMax <= hudClearanceTop + .001f
+                && layout.CenterY - layout.HalfHeight <= fiveRows.yMin + .001f,
+                $"E107 {size.x}x{size.y} legacy roof/snow framing leaves the first lane below the seed bank and keeps the lower grid visible.");
+        }
     }
 
     private static void VerifySeedLibraryLeftInset()
