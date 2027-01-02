@@ -107,7 +107,9 @@ namespace ZenGarden
             var storeRequest = Resources.LoadAsync<GameObject>("ui/prefabs/GardenStoreMenu");
             var protectionRequest = Resources.LoadAsync<GameObject>("ui/prefabs/GardenProtectionMenu");
             var goodsRequest = Resources.LoadAsync<TextAsset>("garden/Goods");
-            while (!storeRequest.isDone || !protectionRequest.isDone || !goodsRequest.isDone)
+            var pageJumpRequest = Resources.LoadAsync<GameObject>("ui/prefabs/ReNameMenu");
+            while (!storeRequest.isDone || !protectionRequest.isDone || !goodsRequest.isDone
+                || !pageJumpRequest.isDone)
                 yield return null;
 
             gardenStoreMenuPrefab = storeRequest.asset as GameObject;
@@ -117,7 +119,9 @@ namespace ZenGarden
             string pending = pendingGardenMenu;
             pendingGardenMenu = null;
             if (pending == "store") EnterStore();
+            else if (pending == "storeMenu") PushMenuUp("GardenStoreMenu");
             else if (pending == "help") Help();
+            else if (pending == "page") OnTurnPageButtonClicked();
         }
 
         private void MarkCompactYellowButtons()
@@ -418,6 +422,11 @@ private void MouseToolUpdate()
 
         public void OnTurnPageButtonClicked()
         {
+            if (!gardenMenuPrefabsReady)
+            {
+                if (string.IsNullOrEmpty(pendingGardenMenu)) pendingGardenMenu = "page";
+                return;
+            }
             int maxPage = Mathf.Max(1, session?.ZenProgress?.totalPages ?? Data?.totalPages ?? 1);
             if (UIResourcesLoader.Push(UIType.ReNameMenu, out ReNameMenu rm) != null)
             {
@@ -450,6 +459,21 @@ public override void PushMenuUp(string name)
             {
                 InGameText.Instance?.ShowText("请先放下手中的物品", 2.5f, -400f);
                 return;
+            }
+            if (string.Equals(name, "GardenStoreMenu", StringComparison.OrdinalIgnoreCase))
+            {
+                if (!gardenMenuPrefabsReady)
+                {
+                    if (string.IsNullOrEmpty(pendingGardenMenu)) pendingGardenMenu = "storeMenu";
+                    return;
+                }
+                if (gardenStoreMenuPrefab == null)
+                    gardenStoreMenuPrefab = Resources.Load<GameObject>("ui/prefabs/GardenStoreMenu");
+                if (gardenStoreMenuPrefab != null)
+                {
+                    PushPrefab(gardenStoreMenuPrefab);
+                    return;
+                }
             }
             if (string.Equals(name, "GardenProtectionMenu", StringComparison.OrdinalIgnoreCase))
             {
