@@ -168,7 +168,7 @@ public sealed class BoardViewportController : MonoBehaviour
         foreach (var renderer in owner.GetComponentsInChildren<Renderer>(true))
         {
             if (renderer == null || !renderer.enabled || !renderer.gameObject.activeInHierarchy
-                || !IsBackgroundCoverageRenderer(renderer))
+                || !IsBackgroundCoverageRenderer(owner, renderer))
                 continue;
             Bounds art = renderer.bounds;
             if (art.size.x <= 0f || art.size.y <= 0f) continue;
@@ -180,12 +180,18 @@ public sealed class BoardViewportController : MonoBehaviour
         return found ? bounds : new Rect(-4.5f, -2.5f, 9f, 5f);
     }
 
-    private static bool IsBackgroundCoverageRenderer(Renderer renderer)
+    private static bool IsBackgroundCoverageRenderer(Board owner, Renderer renderer)
     {
         if (!(renderer is SpriteRenderer) && !(renderer is MeshRenderer)) return false;
-        // Only authored backdrop layers define the camera frame. Props, fog strips,
-        // trees, flames, shadows and gameplay actors may intentionally sit outside
-        // the visible lawn and must never zoom the whole scene out.
+
+        // SceneFactory attaches Board to the authored background prefab root. Several
+        // valid scenes (for example NightPool, SuperDay, NightSnow and Travel_roof)
+        // put their primary backdrop Renderer directly on that root, whose name is
+        // the scene name rather than one of the child-layer names below. Include that
+        // root artwork explicitly, while continuing to exclude off-screen props,
+        // fog strips, trees, flames, shadows and gameplay actors.
+        if (renderer.gameObject == owner.gameObject) return true;
+
         string name = renderer.gameObject.name;
         return string.Equals(name, "bg", System.StringComparison.OrdinalIgnoreCase)
             || string.Equals(name, "background", System.StringComparison.OrdinalIgnoreCase)
@@ -204,7 +210,7 @@ public sealed class BoardViewportController : MonoBehaviour
         foreach (var renderer in owner.GetComponentsInChildren<Renderer>(true))
         {
             if (renderer == null || !renderer.enabled || !renderer.gameObject.activeInHierarchy
-                || !IsBackgroundCoverageRenderer(renderer))
+                || !IsBackgroundCoverageRenderer(owner, renderer))
                 continue;
             area = Include(area, renderer.bounds);
         }
