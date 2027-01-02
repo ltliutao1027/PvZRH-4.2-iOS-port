@@ -187,13 +187,19 @@ public sealed class BoardViewportController : MonoBehaviour
         float lastX = Lawnf.GetBoxXFromColumn(Mathf.Max(0, columns - 1));
         float firstY = Lawnf.GetBoxYFromRow(0);
         float lastY = Lawnf.GetBoxYFromRow(rows - 1);
-        const float defaultCellWidth = 1.35f;
-        const float defaultCellHeight = 1.4f;
+        return ComputeLegacyPlayableBounds(firstX, lastX, firstY, lastY, 1.35f, 1.4f);
+    }
+
+    internal static Rect ComputeLegacyPlayableBounds(float firstX, float lastX,
+        float firstY, float lastY, float cellWidth, float rowHeight)
+    {
+        float halfWidth = Mathf.Max(0f, cellWidth) * 0.5f;
+        float halfHeight = Mathf.Max(0f, rowHeight) * 0.5f;
         return Rect.MinMaxRect(
-            Mathf.Min(firstX, lastX) - defaultCellWidth * 0.5f,
-            Mathf.Min(firstY, lastY) - defaultCellHeight * 0.5f,
-            Mathf.Max(firstX, lastX) + defaultCellWidth * 0.5f,
-            Mathf.Max(firstY, lastY) + defaultCellHeight * 0.5f);
+            Mathf.Min(firstX, lastX) - halfWidth,
+            Mathf.Min(firstY, lastY) - halfHeight,
+            Mathf.Max(firstX, lastX) + halfWidth,
+            Mathf.Max(firstY, lastY) + halfHeight);
     }
 
     private static Rect IncludeLegacyArtwork(Board owner)
