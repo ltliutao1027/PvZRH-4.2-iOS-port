@@ -75,6 +75,10 @@ namespace ZenGarden
         public Transform coinTarget;
         public int coinCount;
         private readonly HashSet<PlantType> StorePlants = new HashSet<PlantType>();
+        private GameObject gardenStoreMenuPrefab;
+        private GameObject gardenProtectionMenuPrefab;
+        private bool gardenMenuPrefabsReady;
+        private string pendingGardenMenu;
 
         public static GardenUnifiedData Data => Instance?.session?.ZenProgress ?? GardenData.GetData();
 
@@ -92,6 +96,32 @@ namespace ZenGarden
                 EnterPage(currentPage);
                 if (coinText != null && session?.ZenProgress != null) coinText.text = session.ZenProgress.coinCount.ToString();
             }
+            if (Application.isPlaying) StartCoroutine(PreloadGardenMenuPrefabs());
+        }
+
+        private IEnumerator PreloadGardenMenuPrefabs()
+        {
+            // Load the two first-use modal prefabs and the store data off the
+            // first button press. Keep the buttons usable while loading: a tap
+            // during warm-up is queued and opened as soon as both prefabs exist.
+            var storeRequest = Resources.LoadAsync<GameObject>("ui/prefabs/GardenStoreMenu");
+            var protectionRequest = Resources.LoadAsync<GameObject>("ui/prefabs/GardenProtectionMenu");
+            var goodsRequest = Resources.LoadAsync<TextAsset>("garden/Goods");
+            var pageJumpRequest = Resources.LoadAsync<GameObject>("ui/prefabs/ReNameMenu");
+            while (!storeRequest.isDone || !protectionRequest.isDone || !goodsRequest.isDone
+                || !pageJumpRequest.isDone)
+                yield return null;
+
+            gardenStoreMenuPrefab = storeRequest.asset as GameObject;
+            gardenProtectionMenuPrefab = protectionRequest.asset as GameObject;
+            gardenMenuPrefabsReady = true;
+
+            string pending = pendingGardenMenu;
+            pendingGardenMenu = null;
+            if (pending == "store") EnterStore();
+            else if (pending == "storeMenu") PushMenuUp("GardenStoreMenu");
+            else if (pending == "help") Help();
+            else if (pending == "page") OnTurnPageButtonClicked();
         }
 
         private void MarkCompactYellowButtons()
@@ -139,7 +169,14 @@ public void ChangeScene()
                                         public void EnterStore()
         {
             if (toolOnMouse != null || plantOnGlove != null || plantOnWheel != null) return;
-            if (PushPrefab(Resources.Load<GameObject>("ui/prefabs/GardenStoreMenu")) == null) return;
+            if (!gardenMenuPrefabsReady)
+            {
+                if (string.IsNullOrEmpty(pendingGardenMenu)) pendingGardenMenu = "store";
+                return;
+            }
+            if (gardenStoreMenuPrefab == null)
+                gardenStoreMenuPrefab = Resources.Load<GameObject>("ui/prefabs/GardenStoreMenu");
+            if (PushPrefab(gardenStoreMenuPrefab) == null) return;
             inStore = true;
             if (storeButton != null) storeButton.SetActive(false);
             if (exitStoreButton != null) exitStoreButton.SetActive(true);
@@ -201,7 +238,15 @@ private List<PlantType> GetStorePlants()
             }
             return result;
         }
-        public void Help() => PushMenuUp("GardenProtectionMenu");
+        public void Help()
+        {
+            if (!gardenMenuPrefabsReady)
+            {
+                if (string.IsNullOrEmpty(pendingGardenMenu)) pendingGardenMenu = "help";
+                return;
+            }
+            PushMenuUp("GardenProtectionMenu");
+        }
         private void LeftClickWithNothing(Vector2 world)
         {
             var hits = Physics2D.RaycastAll(world, Vector2.zero);
@@ -377,6 +422,11 @@ private void MouseToolUpdate()
 
         public void OnTurnPageButtonClicked()
         {
+            if (!gardenMenuPrefabsReady)
+            {
+                if (string.IsNullOrEmpty(pendingGardenMenu)) pendingGardenMenu = "page";
+                return;
+            }
             int maxPage = Mathf.Max(1, session?.ZenProgress?.totalPages ?? Data?.totalPages ?? 1);
             if (UIResourcesLoader.Push(UIType.ReNameMenu, out ReNameMenu rm) != null)
             {
@@ -409,6 +459,36 @@ public override void PushMenuUp(string name)
             {
                 InGameText.Instance?.ShowText("请先放下手中的物品", 2.5f, -400f);
                 return;
+            }
+            if (string.Equals(name, "GardenStoreMenu", StringComparison.OrdinalIgnoreCase))
+            {
+                if (!gardenMenuPrefabsReady)
+                {
+                    if (string.IsNullOrEmpty(pendingGardenMenu)) pendingGardenMenu = "storeMenu";
+                    return;
+                }
+                if (gardenStoreMenuPrefab == null)
+                    gardenStoreMenuPrefab = Resources.Load<GameObject>("ui/prefabs/GardenStoreMenu");
+                if (gardenStoreMenuPrefab != null)
+                {
+                    PushPrefab(gardenStoreMenuPrefab);
+                    return;
+                }
+            }
+            if (string.Equals(name, "GardenProtectionMenu", StringComparison.OrdinalIgnoreCase))
+            {
+                if (!gardenMenuPrefabsReady)
+                {
+                    if (string.IsNullOrEmpty(pendingGardenMenu)) pendingGardenMenu = "help";
+                    return;
+                }
+                if (gardenProtectionMenuPrefab == null)
+                    gardenProtectionMenuPrefab = Resources.Load<GameObject>("ui/prefabs/GardenProtectionMenu");
+                if (gardenProtectionMenuPrefab != null)
+                {
+                    PushPrefab(gardenProtectionMenuPrefab);
+                    return;
+                }
             }
             base.PushMenuUp(name);
         }

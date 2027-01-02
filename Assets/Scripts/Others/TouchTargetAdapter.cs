@@ -52,7 +52,9 @@ public static class TouchTargetAdapter
 
         // Use the same DPI source as RetinaPointerInput / EventSystem drag thresholds.
         float minPixels = TouchTargetPixels(IOSDisplayAdapter.PointerDpi);
-        if (IsBottomEdgeControl(graphic)) minPixels += 8f;
+        // Bottom-edge yellow-outline controls are harder to hit one-handed. Give
+        // their marked hit targets a small additional margin without scaling visuals.
+        if (IsBottomEdgeControl(graphic)) minPixels += 16f;
         float x = Mathf.Clamp((minPixels / pxX - rect.rect.width) * 0.5f, 0f, rect.rect.width * 0.5f);
         float y = Mathf.Clamp((minPixels / pxY - rect.rect.height) * 0.5f, 0f, rect.rect.height * 0.75f);
         graphic.raycastPadding = new Vector4(-x, -y, -x, -y);
