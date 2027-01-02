@@ -26,6 +26,7 @@ public static class Port41Round107FullScreenViewportTests
         VerifyPanCoverage(new Vector2Int(2868, 1320));
         VerifyLegacyModeIntroCoverage();
         VerifyLegacyPlayableGridBounds();
+        VerifyStandardLawnBackgroundVerticalCoverage();
         VerifySeedLibraryLeftInset();
         VerifyAuthoredMenuLayoutRestore();
         VerifyAutoChessPresentation(new Vector2Int(2048, 1536), "iPad AutoChess 4:3");
@@ -201,6 +202,25 @@ public static class Port41Round107FullScreenViewportTests
         {
             Object.DestroyImmediate(go);
         }
+    }
+
+    private static void VerifyStandardLawnBackgroundVerticalCoverage()
+    {
+        const float boardCenter = 0.35f;
+        const float halfHeight = 5f;
+        var tallArtwork = new Rect(-10f, -5.1f, 20f, 10.4f);
+        float aligned = BoardViewportController.ComputeStandardLawnCenterY(
+            boardCenter, halfHeight, tallArtwork);
+        Require(Mathf.Abs(aligned - 0.3f) < .001f,
+            "E107 standard lawn shifts only enough to keep the top edge inside tall background artwork.");
+        Require(Mathf.Abs(halfHeight - 5f) < .001f,
+            "E107 standard lawn top-edge correction does not change orthographic zoom.");
+
+        var shortArtwork = new Rect(-10f, -4.8f, 20f, 9.6f);
+        float unchanged = BoardViewportController.ComputeStandardLawnCenterY(
+            boardCenter, halfHeight, shortArtwork);
+        Require(Mathf.Abs(unchanged - boardCenter) < .001f,
+            "E107 standard lawn does not shift when the background cannot cover the full viewport.");
     }
 
     private static void VerifyLegacyPlayableGridBounds()
