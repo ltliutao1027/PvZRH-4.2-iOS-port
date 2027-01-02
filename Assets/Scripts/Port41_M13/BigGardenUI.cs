@@ -69,7 +69,9 @@ public class BigGardenUI : BaseMenu
     {
         var session = GetComponent<GardenTouchSession>();
         if (session != null) session.FlushBigGarden();
-        SaveInfo.Instance?.SavePlayerData();
+        // Big Garden changes its own garden and treasure save data, not player
+        // progression. Avoid synchronously serializing player and star-adventure
+        // files on this modal's exit; the owning save lifecycle handles those.
         TreasureData.SaveLocalProgress();
         CursorChange.SetDefaultCursor();
         base.OnExit();
