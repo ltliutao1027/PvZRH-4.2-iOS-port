@@ -224,12 +224,12 @@ public sealed class BoardViewportController : MonoBehaviour
         ComputeLayout(boardBounds, pixelBounds, screenSafeArea, horizontalPan, 5f);
 
     public static Layout ComputeFullScreenLayout(Rect presentationBounds, Rect pixelBounds, Rect screenSafeArea,
-        bool horizontalPan, SceneType sceneType)
+        bool horizontalPan, SceneType sceneType, float minimumHalfHeight = 5f)
     {
         float originalCenterY = screenSafeArea.center.y;
         screenSafeArea.height *= sceneType == SceneType.AutoChess ? 0.78f : 0.9f;
         screenSafeArea.y = originalCenterY - screenSafeArea.height * 0.5f;
-        return ComputeLayout(presentationBounds, pixelBounds, screenSafeArea, horizontalPan, 5f);
+        return ComputeLayout(presentationBounds, pixelBounds, screenSafeArea, horizontalPan, minimumHalfHeight);
     }
 
     private static Layout ComputeLayout(Rect boardBounds, Rect pixelBounds, Rect screenSafeArea, bool horizontalPan,
@@ -381,7 +381,8 @@ public sealed class BoardViewportController : MonoBehaviour
             : letterbox
             ? ComputeLayout(bounds, pixels, safe, horizontalPan, SpecialBoardMinimumHalfHeight)
             : ComputeFullScreenLayout(bounds, pixels, IOSDisplayAdapter.SafeArea,
-                horizontalPan || legacyTracking, sceneType);
+                horizontalPan || legacyTracking, sceneType,
+                legacyTracking ? Mathf.Min(5f, Mathf.Max(0.1f, bounds.height * 0.5f)) : 5f);
         if ((horizontalPan || legacyTracking) && !rhythmStage)
             nextLayout = WithPanBounds(nextLayout, cameraCoverageBounds);
         if (captureCount > 0 && (lastPixelRect != pixels || lastSafeArea != safeArea || lastLetterbox != letterbox
